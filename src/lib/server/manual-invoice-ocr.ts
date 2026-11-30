@@ -1,15 +1,14 @@
 import { manualInvoiceCents, manualInvoiceFields, validateManualInvoice, type ManualInvoiceDateOrder } from '@/src/lib/manual-invoice'
 import { ManualInvoiceError } from './manual-invoices'
+import { allowedAnthropicOrigin } from './anthropic-gateway'
 
 type OcrProvider = 'anthropic' | 'openai'
 
-function anthropicBaseUrl(value = 'https://api.anthropic.com') {
-  try {
-    const url = new URL(value)
-    if (['https://api.anthropic.com', 'https://ai.starimg.ru'].includes(url.origin)
-      && ['/', '/v1', '/v1/'].includes(url.pathname) && !url.username && !url.password && !url.search && !url.hash) return url.origin
-  } catch { /* A malformed server configuration must never receive the API key. */ }
-  throw new ManualInvoiceError('El endpoint configurado para el OCR no está permitido. Solicita al administrador revisar la configuración.', 503)
+function anthropicBaseUrl(value?: string) {
+  const origin = allowedAnthropicOrigin(value)
+  // A malformed server configuration must never receive the API key.
+  if (!origin) throw new ManualInvoiceError('El endpoint configurado para el OCR no está permitido. Solicita al administrador revisar la configuración.', 503)
+  return origin
 }
 
 export function manualInvoiceOcrConfiguration() {

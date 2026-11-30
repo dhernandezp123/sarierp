@@ -142,6 +142,10 @@ export function canAccessPath(role: string | null | undefined, path: string) {
   // RRHH: Admin administra; cualquier usuario interno usa su autoservicio.
   if (['/rrhh/mi-ficha', '/rrhh/calendario', '/rrhh/avisos', '/rrhh/documentos', '/rrhh/nomina'].some(route => matchesPath(path, route))) return role !== 'Cliente' && role in rolePermissions
   if (matchesPath(path, '/rrhh')) return role === 'Admin'
+  // AI-01: cualquier usuario interno puede abrir la ruta; el acceso real (Admin o permiso individual)
+  // lo validan la página, la API y ai_assistant_begin en la base.
+  if (matchesPath(path, '/asistente-ia')) return role !== 'Cliente' && role in rolePermissions
+  if (matchesPath(path, '/settings/ia')) return role === 'Admin'
   if (matchesPath(path, '/accounting/purchase-requests') || matchesPath(path, '/accounting/purchase-orders')) return ['Admin','Contabilidad'].includes(role)
 
   if (role === 'Contabilidad') {

@@ -16,7 +16,7 @@ import { useTenant } from '@/src/components/tenant/TenantProvider'
 import { useTenantFeatures } from '@/src/components/tenant/TenantFeatures'
 import { OUTLOOK_INTAKE_STANDBY } from '@/src/lib/mail-intake'
 import {
-  LayoutDashboard, LogOut, Users, FileText, ActivitySquare, CalendarClock,
+  LayoutDashboard, LogOut, Users, FileText, ActivitySquare, CalendarClock, Sparkles,
   Scale, DollarSign, BarChart3, Building2, Database, Route, Bell, Receipt,
   Package, ClipboardList, Warehouse, ShieldCheck, ShoppingBag, CreditCard,
   ShieldAlert, Mail, MessageSquare, LifeBuoy, UserRound, CalendarDays, IdCard, CalendarCog, ChevronDown, Plus, type LucideIcon,
@@ -44,13 +44,16 @@ export default function Sidebar({ role }: { role?: string }) {
   const router = useRouter()
   const { profile, user } = useUser()
   const tenant = useTenant()
-  const { whatsappIntake } = useTenantFeatures()
+  const { whatsappIntake, aiAssistant } = useTenantFeatures()
   const currentRole = profile?.rol ?? role
   const isPlatformAdmin = profile?.is_platform_admin === true
   const navId = useId()
   const [unread, setUnread] = useState({ userId: '', count: 0 })
   const unreadCount = unread.userId === user?.id ? unread.count : 0
   const [loggingOut, setLoggingOut] = useState(false)
+  // AI-01: el asistente aparece para Admin o para quien tenga el permiso individual (Gerencia).
+  const [aiAccess, setAiAccess] = useState({ userId: '', allowed: false })
+  const showAiAssistant = aiAssistant && !isPlatformAdmin && aiAccess.userId === user?.id && aiAccess.allowed
   const [collapsedActivePath, setCollapsedActivePath] = useState<string | null>(null)
   const preferenceKey = 'forwarders:sidebar:' + (user?.id || 'anonymous') + ':' + currentRole
   const preferenceValue = useSyncExternalStore(subscribePreferences, () => readPreferences(preferenceKey), () => '{}')
@@ -87,6 +90,20 @@ export default function Sidebar({ role }: { role?: string }) {
     return () => { cancelled = true; window.removeEventListener(NOTIFICATIONS_READ_EVENT, onRead) }
   }, [isPlatformAdmin, pathname, user?.id])
 
+  useEffect(() => {
+    const userId = user?.id
+    if (!userId || !aiAssistant || isPlatformAdmin || !currentRole || currentRole === 'Cliente') return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      if (currentRole === 'Admin') { setAiAccess({ userId, allowed: true }); return }
+      void Promise.resolve(supabase.rpc('ai_assistant_my_status')).then(({ data, error }) => {
+        const row = (Array.isArray(data) ? data[0] : data) as { has_access?: boolean } | null
+        if (!cancelled && !error) setAiAccess({ userId, allowed: row?.has_access === true })
+      }).catch(() => { /* Sin estado: el acceso directo sigue validado por la página y la API. */ })
+    }, 0)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [aiAssistant, currentRole, isPlatformAdmin, user?.id])
+
   const navItems = [
     {
       label: 'Inicio',
@@ -98,6 +115,11 @@ export default function Sidebar({ role }: { role?: string }) {
       href: '/alerts',
       icon: Bell,
     },
+    ...(showAiAssistant ? [{
+      label: 'Asistente de IA',
+      href: '/asistente-ia',
+      icon: Sparkles,
+    }] : []),
     {
       label: 'Actividades',
       href: '/ventas',
@@ -275,6 +297,11 @@ export default function Sidebar({ role }: { role?: string }) {
       href: '/settings/mail-intake',
       icon: Mail,
     }] : []),
+    ...(aiAssistant ? [{
+      label: 'Asistente de IA',
+      href: '/settings/ia',
+      icon: Sparkles,
+    }] : []),
     ...(whatsappIntake ? [{
       label: 'Números de WhatsApp',
       href: '/settings/whatsapp',
@@ -295,7 +322,7 @@ export default function Sidebar({ role }: { role?: string }) {
     { label: 'Mi ficha', href: '/rrhh/mi-ficha', icon: IdCard },
   ]
 
-  const generalPaths = ['/dashboard', '/alerts', '/reports']
+  const generalPaths = ['/dashboard', '/alerts', '/asistente-ia', '/reports']
   const groups = [
     { id: 'commercial', label: 'Comercial', items: navItems.filter((item) => ![...generalPaths, '/quotations/new', '/support'].includes(item.href)) },
     { id: 'pricing', label: 'Pricing', items: costItems },

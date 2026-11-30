@@ -8,6 +8,7 @@ import { TenantProvider } from "@/src/components/tenant/TenantProvider";
 import { TenantFeaturesProvider } from "@/src/components/tenant/TenantFeatures";
 import { readTenantHeaders } from "@/src/lib/tenant-context";
 import { isWhatsappTenantAllowed } from "@/src/lib/whatsapp-intake";
+import { aiAssistantConfiguration } from "@/src/lib/server/ai-assistant";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -56,7 +57,8 @@ export default async function RootLayout({
 }>) {
   const tenant = readTenantHeaders(await headers())
   // WhatsApp (Kapso) por ahora pertenece a una sola empresa: KAPSO_TENANT_SLUG.
-  const features = { whatsappIntake: isWhatsappTenantAllowed(tenant?.slug, process.env.KAPSO_TENANT_SLUG) }
+  // AI-01: el asistente se muestra solo si el servidor tiene la integración configurada.
+  const features = { whatsappIntake: isWhatsappTenantAllowed(tenant?.slug, process.env.KAPSO_TENANT_SLUG), aiAssistant: aiAssistantConfiguration().enabled }
   const tenantStyles = tenant
     ? ({
         '--tenant-primary': tenant.primaryColor,
