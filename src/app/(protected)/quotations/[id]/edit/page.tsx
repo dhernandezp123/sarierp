@@ -29,6 +29,7 @@ import { createNotification } from '@/src/lib/notifications'
 import { UnsavedChangesGuard, markFormSaved } from '@/src/components/ui/UnsavedChangesGuard'
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog'
 import { ClienteCombobox } from '@/src/components/ui/ClienteCombobox'
+import { ClientProfilePreview } from '@/src/components/clientes/ClientProfilePreview'
 import NewClientDialog, { type CreatedClient } from '@/src/components/clientes/NewClientDialog'
 import { canTransition } from '@/src/lib/quotation-status'
 import { quotationRevision } from '@/src/lib/quotation-transition'
@@ -1054,6 +1055,7 @@ export default function EditQuotationPage() {
                   placeholder="Seleccionar otro cliente"
                   className={fieldClass}
                 />
+                {formData.cliente_id && <ClientProfilePreview key={formData.cliente_id} clientId={formData.cliente_id} />}
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Al cambiarlo se actualizarán los datos de contacto desde su perfil.
                 </p>

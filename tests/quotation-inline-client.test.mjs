@@ -28,6 +28,7 @@ async function mountNewQuotation(rol) {
     },
   }
   const page = mountPage('src/app/(protected)/quotations/new/page.tsx', {
+    '@/src/components/clientes/ClientProfilePreview': { ClientProfilePreview: 'ClientProfilePreview' },
     '../../../../hooks/useUser': { useUser: () => ({ profile: { id: 'seller', rol } }) },
     '../../../../lib/supabase/client': { supabase: client },
     '@/src/lib/activity-logger': { createActivityLog: async () => ({ ok: true }) },

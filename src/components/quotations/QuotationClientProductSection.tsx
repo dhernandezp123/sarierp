@@ -2,6 +2,7 @@
 
 import type { ChangeEvent } from 'react'
 import { ClienteCombobox } from '@/src/components/ui/ClienteCombobox'
+import { ClientProfilePreview } from '@/src/components/clientes/ClientProfilePreview'
 import { FormField, FormSection } from '@/src/components/ui/form-field'
 import { cardClass, fieldClass } from '@/src/lib/ui-classes'
 import type { QuotationFieldChange, QuotationFormData } from '@/src/lib/quotation-form'
@@ -47,6 +48,7 @@ export function QuotationClientProductSection({
               className={`${fieldClass} ${reqClass(formData.cliente_id)}`}
             />
           </div>
+          {formData.cliente_id && <ClientProfilePreview key={formData.cliente_id} clientId={formData.cliente_id} />}
         </FormField>
 
         <FormField label="Dirección comercial" required>

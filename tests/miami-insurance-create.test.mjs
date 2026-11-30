@@ -15,6 +15,7 @@ async function form({product='miami_lcl',clientPolicy=false,saleRate=1,company=s
   const freight=id=>({quotation_id:id,rate_code:product==='miami_lcl'?'miami_lcl_freight':'miami_air_freight',description:product==='miami_lcl'?'Flete Miami LCL':'Flete Miami Aéreo Consolidado',item_type:'freight',quantity:1,cost_amount:0,sale_amount:500,total_amount:500,taxable:false,tax_amount:0,tax_rate:0})
   const client={from(table){const q=new Proxy({},{get(_t,key){if(key==='then')return(resolve,reject)=>Promise.resolve({data:table==='clientes'?[customer,otherCustomer]:table==='quotations'?sourceQuote:table==='pricing_items'?sourceItems:[],error:null}).then(resolve,reject);return()=>q}});return q}}
   const page=mountPage('src/app/(protected)/quotations/new/page.tsx',{
+    '@/src/components/clientes/ClientProfilePreview':{ClientProfilePreview:'ClientProfilePreview'},
     '../../../../hooks/useUser':{useUser:()=>({profile:{id:'seller',rol:'Ventas'}})},
     '../../../../lib/supabase/client':{supabase:client},
     '@/src/lib/activity-logger':{createActivityLog:async()=>({ok:true})},
