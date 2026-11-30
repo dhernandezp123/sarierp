@@ -81,6 +81,8 @@ function ProfileContent({ clientId, tenantId }: { clientId: string; tenantId: st
   if (error) return <div role="alert" className="space-y-3"><p>No se pudo consultar el perfil. Comprueba tu conexión y tus permisos.</p><Button type="button" variant="outline" onClick={retry}>Reintentar</Button></div>
   if (!result) return <p role="status" className="flex items-center gap-2 py-6"><LoaderCircle className="size-4 animate-spin" />Cargando perfil…</p>
   const { client, notes, rates, notesError, ratesError } = result
+  // Solo se filtra esta consulta visual; las tarifas y los calculos conservan el cero.
+  const visibleRates = rates.filter(rate => Number(rate.amount) !== 0)
 
   return <div className="space-y-5">
     <div><h3 className="font-semibold">{client.nombre}</h3><p className="text-xs text-slate-500">{client.codigo_cliente || 'Sin código'} · {client.nit || 'Sin RTN / NIT'}</p></div>
@@ -88,6 +90,10 @@ function ProfileContent({ clientId, tenantId }: { clientId: string; tenantId: st
       <h3 className="font-semibold">Observaciones y condiciones del cliente</h3>
       <dl className="space-y-3"><Detail label="Observaciones generales" value={client.observaciones || 'Sin observaciones registradas'} /><Detail label="Notas de tarifas" value={client.notas_tarifas || 'Sin notas de tarifas registradas'} /></dl>
       <p className="text-xs text-slate-500">Confirma aquí las instrucciones de entrega y agrega a la cotización los servicios que correspondan.</p>
+    </section>
+    <section className="space-y-3"><h3 className="font-semibold">Notas recientes del cliente (hasta 20)</h3>
+      {notesError ? <p role="alert">No se pudieron consultar las notas con tu acceso actual. <Button type="button" variant="link" onClick={retry}>Reintentar</Button></p> : notes.length === 0 ? <p>Sin notas visibles.</p> :
+        <ul className="space-y-3">{notes.map(note => <li key={note.id} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700"><p className="whitespace-pre-wrap break-words">{note.note}</p><p className="mt-1 text-xs text-slate-500">{formatDate(note.created_at)}</p></li>)}</ul>}
     </section>
     <section className="space-y-3"><h3 className="font-semibold">Contacto y ubicación</h3><dl className="grid gap-4 sm:grid-cols-2">
       <Detail label="Contacto principal" value={client.contacto} /><Detail label="Contacto adicional" value={client.contacto_2} />
@@ -100,18 +106,14 @@ function ProfileContent({ clientId, tenantId }: { clientId: string; tenantId: st
       <Detail label="Origen frecuente" value={client.origen_frecuente} /><Detail label="Destino tarifario Miami preferido" value={client.preferred_miami_rate_destination} />
       <Detail label="Asegura carga" value={client.asegura_carga == null ? null : client.asegura_carga ? 'Sí' : 'No'} /><Detail label="Porcentaje de seguro" value={client.seguro_porcentaje == null ? null : `${client.seguro_porcentaje}%`} />
     </dl></section>
-    <section className="space-y-3"><h3 className="font-semibold">Tarifas activas del perfil</h3>
-      <p className="text-xs text-slate-500">Consulta de referencia. Cada tarifa indica su destino y vigencia; confirma los cargos de esta cotización.</p>
-      {ratesError ? <p role="alert">No se pudieron consultar las tarifas con tu acceso actual. <Button type="button" variant="link" onClick={retry}>Reintentar</Button></p> : rates.length === 0 ? <p>Sin tarifas activas visibles.</p> :
-        <ul className="divide-y rounded-xl border border-slate-200 px-3 dark:border-slate-700">{rates.map(rate => <li key={rate.id} className="space-y-1 py-3">
+    <section className="space-y-3"><h3 className="font-semibold">Tarifas activas con importe</h3>
+      <p className="text-xs text-slate-500">Se omiten las tarifas en cero. Cada tarifa indica su destino y vigencia; confirma los cargos de esta cotización.</p>
+      {ratesError ? <p role="alert">No se pudieron consultar las tarifas con tu acceso actual. <Button type="button" variant="link" onClick={retry}>Reintentar</Button></p> : visibleRates.length === 0 ? <p>Sin tarifas activas con importe distinto de cero.</p> :
+        <ul className="divide-y rounded-xl border border-slate-200 px-3 dark:border-slate-700">{visibleRates.map(rate => <li key={rate.id} className="space-y-1 py-3">
           <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">{rate.rate_label}</span><span>{formatMoney(Number(rate.amount), rate.currency || 'USD')}{rate.unit ? ` / ${rate.unit}` : ''}</span></div>
           <p className="text-xs text-slate-500">{rate.miami_rate_destination || 'Global'} · Vigencia: {formatDate(rate.valid_from, 'Sin inicio')} — {formatDate(rate.valid_to, 'Sin vencimiento')}</p>
           {rate.notes && <p className="whitespace-pre-wrap break-words text-sm">{rate.notes}</p>}
         </li>)}</ul>}
-    </section>
-    <section className="space-y-3"><h3 className="font-semibold">Notas recientes del cliente (hasta 20)</h3>
-      {notesError ? <p role="alert">No se pudieron consultar las notas con tu acceso actual. <Button type="button" variant="link" onClick={retry}>Reintentar</Button></p> : notes.length === 0 ? <p>Sin notas visibles.</p> :
-        <ul className="space-y-3">{notes.map(note => <li key={note.id} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700"><p className="whitespace-pre-wrap break-words">{note.note}</p><p className="mt-1 text-xs text-slate-500">{formatDate(note.created_at)}</p></li>)}</ul>}
     </section>
   </div>
 }
