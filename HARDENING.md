@@ -15521,9 +15521,10 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 30/11/2026 - UX-QUOTE-CLIENT-PREVIEW-02 - Notas prioritarias y tarifas sin ceros
 
-- Estado: implementado y validado localmente; pendiente publicacion y UAT autenticada.
+- Estado: publicado en Production; pendiente UAT autenticada.
 - Hallazgo: las numerosas tarifas en cero alargaban el modal y dejaban las notas recientes al final.
 - Cambio: notas recientes inmediatamente despues de observaciones, antes de contacto/condiciones/tarifas; el listado solo muestra tarifas con Number(amount) distinto de cero, incluidos importes recibidos como texto. Mensaje explicito cuando no quedan tarifas con importe. Filtro exclusivo de presentacion: no cambia datos, permisos ni calculos y conserva las tarifas con cero en el catalogo.
 - Archivos: src/components/clientes/ClientProfilePreview.tsx, HARDENING.md. SQL: ninguno.
 - Validaciones: ESLint del componente, check:finance-ui y build/postbuild (131 paginas, TypeScript incluido) aprobados. Nueve comprobaciones de navegador aprobadas con datos sinteticos, incluyendo cero numerico y texto ocultos, importe USD 25 visible, notas antes de tarifas, filtro tenant/cliente, reintentos, respuestas tardias y borrador conservado. Sin overflow 1440/768/390 px y sin excepciones JS; captura movil revisada con notas visibles antes de contacto y tarifas. Evidencias ignoradas: .ua/intermediate/client-profile-preview/. Sin cambios de helpers comerciales ni SQL.
-- Pendientes/riesgos: consulta real con perfil de muchas tarifas; sin commit ni despliegue de este ajuste.
+- Publicacion: commit 21ba7b7f61bb3c607e391c9c4f45e108f6739f63 en main; Quality 46473682011 aprobado (application y database), Vercel Production 8173302404 success para el mismo hash. Smoke publico: /login HTTP 200 y /quotations/new HTTP 307 sin sesion. Environment parity 46473682005 falla igual que en el padre 42ae831; Demo no se sincroniza en este cambio.
+- Pendientes/riesgos: consulta real con perfil de muchas tarifas; el smoke publico no sustituye la validacion autenticada del modal.
