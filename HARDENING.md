@@ -15500,9 +15500,10 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 30/11/2026 - FIX-MIAMI-AIR-MIN-90LB - Minimo aereo hasta 90 lb
 
-- Estado: validado localmente; publicacion autorizada en curso. Pendiente UAT autenticada.
+- Estado: publicado en Production. Pendiente UAT autenticada.
 - Hallazgo: el limite historico de 40 kg aproximados excluia 89 lb (40.37 kg) del minimo publicado hasta 90 lb. Dos cajas de 19 x 15 x 15 pulgadas, 35 y 54 lb, con tarifa USD 2.40/kg daban USD 96.89 en lugar de USD 375.
 - Cambio: para el umbral historico de 40 kg se utiliza la equivalencia exacta de 90 lb (90 / 2.20462 kg). Los umbrales personalizados en kg mantienen su valor. Se usa peso facturable (mayor entre real y volumetrico); la tarifa del cliente se conserva y un importe por kg superior al minimo prevalece. Creacion, edicion y recalculo de Pricing comparten este helper.
 - Archivos: src/lib/miami-air-calculator.ts, tests/miami-air-calculator.test.mjs, HARDENING.md. SQL: ninguno.
 - Validaciones: cinco pruebas dirigidas aprobadas, incluido el caso de 89 lb = USD 375, limite exacto 90 lb, 91 lb fuera del tramo, volumen dominante, tarifa superior al minimo y umbral personalizado. npx tsc --noEmit y ESLint de ambos archivos aprobados; suite completa 734/734, check:finance-ui, build/postbuild (131 paginas) y git diff --check aprobados.
-- Riesgos/pendientes: no se redefine el tramo de 50 lb ni el intervalo comercial entre 90 y 91 lb, ni se extiende el minimo como piso a cargas superiores. Cotizaciones guardadas requieren edicion/recalculo explicito. Pendiente UAT del flujo y PDF con sesion real. Hash y resultado del despliegue se registraran al estar disponibles.
+- Publicacion: commit b81610f9d673eccb4f6864ea5e34e78d8bf184cd en main; Quality 46460565328 aprobado (application y database). Vercel Production 8171565328 success para el mismo hash. Smoke publico: /login HTTP 200 y /quotations/new HTTP 307 sin sesion. Environment parity 46460564964 falla al comparar main con Demo (el mismo control ya fallaba en el padre 88ce644); no se sincroniza Demo como parte de este ajuste.
+- Riesgos/pendientes: no se redefine el tramo de 50 lb ni el intervalo comercial entre 90 y 91 lb, ni se extiende el minimo como piso a cargas superiores. Cotizaciones guardadas requieren edicion/recalculo explicito. Pendiente UAT del flujo y PDF con sesion real.
