@@ -2,13 +2,15 @@
 // lectura con el cliente Supabase de la sesión del usuario (RLS) y su tenant_id.
 import { AI_STAR_ORIGIN, allowedAnthropicOrigin, anthropicHeaders } from './anthropic-gateway'
 import { assistantTools, systemBlocks } from '@/src/lib/ai-assistant/prompt'
-import { AiQueryError, parseSelectRequest, parseSummaryRequest, runSelect, runSummary, type ReadClient } from '@/src/lib/ai-assistant/query'
+import { AiQueryError, describeTable, parseSelectRequest, parseSummaryRequest, runSelect, runSummary, type ReadClient } from '@/src/lib/ai-assistant/query'
 
 export const AI_DEFAULT_MODEL = 'claude-haiku-4-5'
-const MAX_TURNS = 8
+const MAX_TURNS = 6
+// AI STAR cobra cada vuelta completa (también la caché): historial y resultados acotados.
+const MAX_HISTORY_TURNS = 7
 const TURN_TIMEOUT_MS = 45_000
 const TOTAL_BUDGET_MS = 100_000
-const MAX_TOOL_RESULT_CHARS = 40_000
+const MAX_TOOL_RESULT_CHARS = 12_000
 
 export class AiAssistantError extends Error {
   constructor(message: string, readonly status = 502) { super(message) }
@@ -90,7 +92,8 @@ async function runTool(client: ReadClient, tenantId: string, block: Block) {
   try {
     const result = block.name === 'consultar_registros' ? await runSelect(client, tenantId, parseSelectRequest(block.input))
       : block.name === 'resumir_registros' ? await runSummary(client, tenantId, parseSummaryRequest(block.input))
-        : (() => { throw new AiQueryError(`Herramienta desconocida: ${block.name}`) })()
+        : block.name === 'ver_columnas' ? describeTable(block.input)
+          : (() => { throw new AiQueryError(`Herramienta desconocida: ${block.name}`) })()
     let text = JSON.stringify(result)
     if (text.length > MAX_TOOL_RESULT_CHARS) text = `${text.slice(0, MAX_TOOL_RESULT_CHARS)}… [resultado recortado: pide menos columnas o filas]`
     return { type: 'tool_result', tool_use_id: block.id, content: text, table: (block.input as { tabla?: string })?.tabla }
@@ -121,7 +124,9 @@ export async function runAiAssistant(options: { client: ReadClient; tenantId: st
   const tables = new Set<string>()
   const tools = assistantTools()
   const system = systemBlocks(hondurasToday())
-  const messages: { role: 'user' | 'assistant'; content: unknown }[] = options.turns.map((turn) => ({ role: turn.role, content: turn.content }))
+  // Solo las últimas vueltas (número impar: empieza y termina en pregunta) para no reenviar todo el chat.
+  const messages: { role: 'user' | 'assistant'; content: unknown }[] = options.turns.slice(-MAX_HISTORY_TURNS)
+    .map((turn) => ({ role: turn.role, content: turn.content }))
 
   for (let turn = 0; turn < MAX_TURNS; turn += 1) {
     const signals = [deadline, AbortSignal.timeout(TURN_TIMEOUT_MS), ...(options.signal ? [options.signal] : [])]

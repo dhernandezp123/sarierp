@@ -77,7 +77,9 @@ test('runSelect siempre filtra por la empresa del usuario y oculta borrados', as
   assert.ok(client.calls.some((c) => c[0] === 'is' && c[1] === 'deleted_at' && c[2] === null))
   assert.ok(client.calls.some((c) => c[0] === 'ilike' && c[2] === '%50\\%\\_off\\\\%'))
   assert.equal(result.total_coincidencias, 7)
-  assert.ok(result.filas[0].observaciones.length < 420)
+  assert.deepEqual(result.columnas, ['quotation_number', 'observaciones'])
+  assert.equal(result.filas[0][0], 'SARIHN-1')
+  assert.ok(result.filas[0][1].length < 420)
 
   const deleted = fakeClient([[]])
   await query.runSelect(deleted, TENANT, query.parseSelectRequest({ tabla: 'quotations', columnas: ['id'], filtros: [{ columna: 'deleted_at', operador: 'no_vacio' }] }))
@@ -95,7 +97,8 @@ test('resumir_registros: agrega todas las páginas, agrupa por mes en hora de Ho
     metricas: [{ operacion: 'sumar', columna: 'total' }, { operacion: 'contar' }] }))
   assert.equal(result.registros_analizados, 2500)
   assert.equal(result.resultado_parcial, false)
-  assert.deepEqual(result.grupos.map((g) => [g.currency, g.sumar_total, g.contar]).sort(), [['HNL', 12500, 1250], ['USD', 12500, 1250]])
+  assert.deepEqual(result.columnas, ['currency', 'sumar_total', 'contar'])
+  assert.deepEqual([...result.filas].sort(), [['HNL', 12500, 1250], ['USD', 12500, 1250]])
   assert.equal(client.calls.filter((c) => c[0] === 'range').length, 3)
   assert.equal(client.calls.filter((c) => c[0] === 'eq' && c[1] === 'tenant_id' && c[2] === TENANT).length, 3)
 
@@ -108,6 +111,26 @@ test('resumir_registros: agrega todas las páginas, agrupa por mes en hora de Ho
   assert.deepEqual(monthly.grupos, [{ created_at_mes: '2026-11', sumar_total_sale: 150 }, { created_at_mes: '2026-12', sumar_total_sale: 7 }])
   assert.throws(() => query.parseSummaryRequest({ tabla: 'quotations', metricas: [{ operacion: 'sumar', columna: 'status' }] }), query.AiQueryError)
   assert.throws(() => query.parseSummaryRequest({ tabla: 'quotations', agrupar_por: [{ columna: 'status', periodo: 'mes' }], metricas: [{ operacion: 'contar' }] }), query.AiQueryError)
+})
+
+test('instrucciones compactas: columnas clave existentes, resto con ver_columnas', () => {
+  const prompt = loadTs('src/lib/ai-assistant/prompt.ts')
+  const { AI_TABLE_KEYS } = loadTs('src/lib/ai-assistant/catalog-tables.ts')
+  assert.deepEqual(new Set(Object.keys(AI_TABLE_KEYS)), new Set(Object.keys(AI_TABLES)))
+  for (const table of Object.keys(AI_TABLES)) {
+    const keys = AI_TABLE_KEYS[table].split(',')
+    assert.deepEqual(prompt.keyColumns(table), keys, `todas las columnas clave de ${table} existen en el catálogo`)
+  }
+  const system = prompt.systemBlocks('hoy').map((b) => b.text).join(String.fromCharCode(10))
+  const tools = JSON.stringify(prompt.assistantTools())
+  // Cada vuelta reenvía instrucciones y herramientas; AI STAR cobra la caché como entrada normal.
+  assert.ok(system.length < 9000, `instrucciones demasiado largas: ${system.length}`)
+  assert.ok(tools.length < 3000, `herramientas demasiado largas: ${tools.length}`)
+  assert.doesNotMatch(system, /registration_|account_number/)
+  assert.deepEqual(prompt.assistantTools().map((t) => t.name), ['consultar_registros', 'resumir_registros', 'ver_columnas'])
+  const described = query.describeTable({ tabla: 'quotations' })
+  assert.match(described.columnas, /pricing_notes:texto/)
+  assert.throws(() => query.describeTable({ tabla: 'hr_employees' }), query.AiQueryError)
 })
 
 test('Markdown mínimo: tablas, listas, negritas, sin HTML', () => {
@@ -176,6 +199,7 @@ test('ciclo completo con gateway simulado: herramienta con tenant, error devuelt
     assert.equal(requests[0].body.thinking, undefined)
     assert.equal(requests[0].body.output_config, undefined)
     assert.equal(requests[0].body.system[0].cache_control.type, 'ephemeral')
+    assert.equal(requests[0].body.tools.length, 3)
     assert.ok(client.calls.some((c) => c[0] === 'eq' && c[1] === 'tenant_id' && c[2] === TENANT))
     const toolResults = requests[1].body.messages.at(-1).content
     assert.equal(toolResults[0].tool_use_id, 't1')
@@ -220,5 +244,23 @@ test('ciclo: errores del gateway con mensajes claros y sin configuración no lla
   } finally {
     globalThis.fetch = originalFetch
     for (const key of ['AI_ASSISTANT_ENABLED', 'AI_ASSISTANT_API_KEY', 'ANTHROPIC_API_KEY', 'AI_ASSISTANT_BASE_URL', 'MANUAL_INVOICE_OCR_BASE_URL']) { if (key in env) process.env[key] = env[key]; else delete process.env[key] }
+  }
+})
+
+test('historial largo: solo se reenvían las últimas 7 vueltas, empezando por una pregunta', async () => {
+  const env = { ...process.env }
+  const originalFetch = globalThis.fetch
+  Object.assign(process.env, { AI_ASSISTANT_ENABLED: 'true', AI_ASSISTANT_API_KEY: 'k', AI_ASSISTANT_BASE_URL: 'https://ai.starimg.ru' })
+  let sent
+  globalThis.fetch = async (_url, init) => { sent = JSON.parse(init.body).messages; return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] })) }
+  try {
+    const turns = Array.from({ length: 19 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }))
+    await assistant.runAiAssistant({ client: fakeClient(), tenantId: TENANT, turns })
+    assert.equal(sent.length, 7)
+    assert.equal(sent[0].role, 'user')
+    assert.equal(sent.at(-1).content, 'm18')
+  } finally {
+    globalThis.fetch = originalFetch
+    for (const key of ['AI_ASSISTANT_ENABLED', 'AI_ASSISTANT_API_KEY', 'AI_ASSISTANT_BASE_URL']) { if (key in env) process.env[key] = env[key]; else delete process.env[key] }
   }
 })

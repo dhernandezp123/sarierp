@@ -91,7 +91,7 @@ export function parseSelectRequest(input: unknown): SelectRequest {
     const o = raw.orden as Record<string, unknown>
     return { columna: column(columns, table, o.columna), descendente: o.descendente === true }
   })()
-  return { tabla: table, columnas: selected, filtros: filters(columns, table, raw.filtros), orden: order, limite: limit(raw.limite, 25, MAX_ROWS) }
+  return { tabla: table, columnas: selected, filtros: filters(columns, table, raw.filtros), orden: order, limite: limit(raw.limite, 20, MAX_ROWS) }
 }
 
 export function parseSummaryRequest(input: unknown): SummaryRequest {
@@ -167,8 +167,20 @@ export async function runSelect(client: ReadClient, tenantId: string, request: S
   if (request.orden) query = query.order(request.orden.columna, { ascending: !request.orden.descendente, nullsFirst: false })
   const { data, error, count } = await query.limit(request.limite)
   if (error) throw new AiQueryError(`La consulta falló: ${error.message}`)
-  const rows = (Array.isArray(data) ? data : []).map((row) => Object.fromEntries(Object.entries(row as Record<string, unknown>).map(([k, v]) => [k, trimValue(v)])))
-  return { tabla: request.tabla, total_coincidencias: count ?? rows.length, filas_devueltas: rows.length, filas: rows }
+  const rows = (Array.isArray(data) ? data : []) as Record<string, unknown>[]
+  return { tabla: request.tabla, total_coincidencias: count ?? rows.length, filas_devueltas: rows.length, ...toTable(rows, request.columnas) }
+}
+
+/** Formato compacto: nombres de columna una sola vez y filas como listas (menos tokens por vuelta). */
+export function toTable(rows: Record<string, unknown>[], columns = rows[0] ? Object.keys(rows[0]) : []) {
+  return { columnas: columns, filas: rows.map((row) => columns.map((name) => trimValue(row[name] ?? null))) }
+}
+
+/** Todas las columnas de una tabla del catálogo con su tipo (herramienta ver_columnas). */
+export function describeTable(input: unknown) {
+  const table = String((input as { tabla?: unknown })?.tabla)
+  const columns = columnsOf(table)
+  return { tabla: table, columnas: Object.entries(columns).map(([name, type]) => `${name}:${type}`).join(', ') }
 }
 
 const HN_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Tegucigalpa', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -197,7 +209,8 @@ export async function runSummary(client: ReadClient, tenantId: string, request: 
     if (page.length < PAGE) break
     if (rows.length >= MAX_SUMMARY_SOURCE_ROWS) { truncated = true; break }
   }
-  return { tabla: request.tabla, registros_analizados: rows.length, resultado_parcial: truncated, ...aggregate(rows, request, columns) }
+  const { total_grupos, grupos } = aggregate(rows, request, columns)
+  return { tabla: request.tabla, registros_analizados: rows.length, resultado_parcial: truncated, total_grupos, ...toTable(grupos) }
 }
 
 export function aggregate(rows: Record<string, unknown>[], request: SummaryRequest, columns: Record<string, ColumnType>) {
