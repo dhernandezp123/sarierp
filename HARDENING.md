@@ -15548,9 +15548,10 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 01/12/2026 - AI-02 - Menor consumo de tokens del asistente con AI STAR
 
-- Estado: implementado y validado localmente; sin commit ni publicacion. No requiere migracion.
+- Estado: publicado en Production el 01/12/2026; no requiere migracion. Medicion de consumo real pendiente de las primeras preguntas.
 - Hallazgo (Production, primeras 2 preguntas): 5 llamadas al modelo y ~68k tokens (pregunta 1: 2 vueltas, ~25k; pregunta 2: 3 vueltas, ~43k), 62,932 de 1,523,000 tokens de la key. Los logs de AI STAR muestran que cobra (entrada sin cache + cache + salida) x 0.9: la cache de prompts no descuenta, a diferencia de la API directa. Cada vuelta reenviaba ~6,800 tokens fijos (catalogo completo de 795 columnas + herramientas) y resultados JSON con nombres de columna repetidos por fila.
 - Cambio: instrucciones con solo columnas clave por tabla (AI_TABLE_KEYS) y nueva herramienta ver_columnas para el resto; reglas mas cortas que piden consultas en paralelo y sin exploracion; herramientas sin enum de tablas (se valida en el servidor). Resultados compactos {columnas, filas[]} para consultar y resumir; limite por defecto 20 filas; resultado maximo 12,000 caracteres (antes 40,000); maximo 6 vueltas (antes 8); historial reenviado limitado a las ultimas 7 vueltas. Fijo por vuelta: ~3,300 tokens estimados (antes ~6,800, -52%).
 - Archivos: src/lib/ai-assistant/{catalog-tables,prompt,query}.ts; src/lib/server/ai-assistant.ts; tests/ai-assistant.test.mjs; HARDENING.md.
 - Validaciones: TypeScript OK; lint:ci 0 regresiones; check:finance-ui OK; npm test 746/746 (nuevas: columnas clave existentes y tamano maximo de instrucciones/herramientas, ver_columnas sin RRHH, formato compacto, historial recortado a 7 vueltas); build y postbuild OK. Sin medicion real local: AI_ASSISTANT_API_KEY no esta en .env.local y no se uso la key del OCR.
-- Pendiente: publicar y comparar el consumo por pregunta en ai_assistant_usage y en los logs de AI STAR con las primeras preguntas (objetivo: ~1/3 del consumo anterior).
+- Release: commit funcional 41479691343bde647ffda90cc6a89dd5268c6ba2 (PR #20, Quality application y database aprobados) integrado por fast-forward 5dbd266..4147969; deployment GitHub 8200023695 success. Smoke sin sesion: login 200, /api/ai/chat 401.
+- Pendiente: comparar el consumo por pregunta en ai_assistant_usage y en los logs de AI STAR con las primeras preguntas (objetivo: ~1/3 del consumo anterior).
