@@ -3,6 +3,7 @@
 import { loadInvoiceList, type Invoice, type InvoiceType, type ReceivableSummary } from '@/src/lib/invoice-list'
 
 import { formatDate, formatMoney, toDateInputValue } from '@/src/lib/format'
+import { escapeHtml } from '@/src/lib/escape-html'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -217,12 +218,12 @@ export default function InvoicingPage() {
     const mes = MESES[cierreMes - 1]
     const s = computeCierre()
     const summaryCards = s.summaries.map((summary) => `
-<h2>${summary.currency}</h2>
+<h2>${escapeHtml(summary.currency)}</h2>
 <div class="grid">
-<div class="card"><div class="label">Total facturado</div><div class="value">${formatMoney(summary.emitido, summary.currency)}</div></div>
-<div class="card"><div class="label">Cobrado</div><div class="value green">${formatMoney(summary.cobrado, summary.currency)}</div></div>
-<div class="card"><div class="label">Por cobrar</div><div class="value amber">${formatMoney(summary.porCobrar, summary.currency)}</div></div>
-<div class="card"><div class="label">Vencido</div><div class="value red">${formatMoney(summary.vencido, summary.currency)}</div></div>
+<div class="card"><div class="label">Total facturado</div><div class="value">${escapeHtml(formatMoney(summary.emitido, summary.currency))}</div></div>
+<div class="card"><div class="label">Cobrado</div><div class="value green">${escapeHtml(formatMoney(summary.cobrado, summary.currency))}</div></div>
+<div class="card"><div class="label">Por cobrar</div><div class="value amber">${escapeHtml(formatMoney(summary.porCobrar, summary.currency))}</div></div>
+<div class="card"><div class="label">Vencido</div><div class="value red">${escapeHtml(formatMoney(summary.vencido, summary.currency))}</div></div>
 </div>`).join('')
     const html = `<!DOCTYPE html><html><head><title>Cierre ${mes} ${cierreAnio}</title>
 <style>body{font-family:Arial,sans-serif;padding:40px;color:#1e293b;max-width:700px;margin:0 auto}
@@ -235,7 +236,7 @@ export default function InvoicingPage() {
 .footer{font-size:11px;color:#94a3b8;margin-top:8px}
 @media print{button{display:none}}</style></head><body>
 <div class="title">Cierre del período</div>
-<div class="sub">${mes} ${cierreAnio} &mdash; ${tenantName} &mdash; ${s.total} documentos</div>
+<div class="sub">${mes} ${escapeHtml(cierreAnio)} &mdash; ${escapeHtml(tenantName)} &mdash; ${s.total} documentos</div>
 ${summaryCards || '<p>Sin movimientos para este período.</p>'}
 <div class="footer">${PLATFORM_NAME}<br>${PLATFORM_ATTRIBUTION} &middot; ${new Date().toLocaleDateString('es-HN')}</div>
 <script>window.onload=()=>window.print()</script></body></html>`

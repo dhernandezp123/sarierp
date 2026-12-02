@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/src/lib/supabase/server'
 import { profileMatchesAccessContext, readTenantHeaders } from '@/src/lib/tenant-context'
 import { AiAssistantError, aiAssistantConfiguration, emptyAiUsage, parseChatTurns, runAiAssistant } from '@/src/lib/server/ai-assistant'
@@ -54,6 +55,13 @@ export async function POST(request: Request) {
     return json({ error: error instanceof AiAssistantError ? error.message : 'Solicitud no válida.' }, 400)
   }
 
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!serviceKey || !url) return json({ error: 'El asistente de IA no está disponible.' }, 503)
+  const service = createServiceClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  })
+
   // Valida acceso y límite diario en la base, de forma atómica, y reserva la pregunta.
   const { data: usageId, error: beginError } = await session.client.rpc('ai_assistant_begin', { p_model: config.model })
   if (beginError || typeof usageId !== 'string') {
@@ -72,7 +80,8 @@ export async function POST(request: Request) {
     failure = error instanceof AiAssistantError ? error : new AiAssistantError('El asistente no pudo responder. Intenta de nuevo.', 502)
     if (!(error instanceof AiAssistantError)) console.error('ai_assistant_failed', { reason: error instanceof Error ? error.name : 'unknown' })
   }
-  const { error: finishError } = await session.client.rpc('ai_assistant_finish', {
+  const { error: finishError } = await service.rpc('ai_assistant_finish', {
+    p_tenant_id: session.profile.tenant_id, p_profile_id: session.profile.id,
     p_usage_id: usageId, p_status: outcome ? 'Respondida' : 'Error',
     p_input_tokens: usage.inputTokens, p_output_tokens: usage.outputTokens,
     p_cache_read_tokens: usage.cacheReadTokens, p_cache_write_tokens: usage.cacheWriteTokens,

@@ -1,5 +1,15 @@
 # Sari Express ERP — Hardening y Trial
 
+### 02/12/2026 - SEC-SCAN-20261202 - Impresión, aislamiento y recuperación
+
+- Escaneo Standard de Codex Security `9a46b829-6802-4006-b926-263bcdfb225b`. Estado de los cinco hallazgos: parche local, con verificación de SQL, UAT y despliegue pendientes según el flujo. Hash del parche pendiente.
+- **SEC-SCAN-01 — Impresión.** Los valores de negocio se convierten en texto literal en la lista de embarques y el cierre mensual. Archivos `src/app/(protected)/miami/embarques/page.tsx`, `src/app/(protected)/invoicing/page.tsx`, `src/lib/escape-html.ts` y `tests/escape-html.test.mjs`. Validado el escape de caracteres y entidades. Pendiente revisar ambas impresiones en navegador autenticado. Sin SQL.
+- **SEC-SCAN-02 — Miami.** La ubicación por rack y el cambio de transportista filtran por empresa desde la primera lectura, incluidas la búsqueda secundaria y el conteo de paquetes. SQL en `20261202130000_security_scan_access_boundaries.sql` y casos de referencias ajenas, duplicado y operación legítima en `supabase/tests/aud06_miami_assignment.sql`.
+- **SEC-SCAN-03 — Consumo de IA.** `src/app/api/ai/chat/route.ts` usa la sesión del usuario para la reserva y consulta de datos. El servidor cierra el consumo por reserva, empresa y perfil. SQL en la misma migración y casos de permisos, cierre, cuota y contabilidad en `supabase/tests/ai_assistant.sql`. Coordinar la migración y el despliegue de la ruta porque cambia la firma RPC. Las mediciones anteriores conservan su procedencia histórica.
+- **SEC-SCAN-04 — Cierre de cotización.** La consulta de embarques exige acceso a la cotización o autorización de Finanzas dentro de su empresa. SQL en la misma migración y casos propios, ajenos y de portal en `supabase/tests/accounting_alerts_and_client_activity.sql`. Pendiente comprobar una emisión ligada a cotización con el rol financiero correspondiente.
+- **SEC-SCAN-05 — Recuperación pública.** `src/app/api/auth/password-recovery/route.ts` difiere la consulta de perfil, la comprobación de Auth y el envío hasta después del 202. `tests/password-recovery.test.mjs` verifica la misma respuesta y ausencia de consultas de cuenta antes de responder. Pendiente confirmar entrega y ejecución en segundo plano en un entorno autorizado. Sin SQL.
+- Validaciones locales: 759/759 pruebas de aplicación, TypeScript, estándar de Finanzas, build y postbuild aprobados. ESLint CI reportó cero regresiones y el lint directo conservó diagnósticos previos en embarques. El ejecutor SQL aislado quedó bloqueado por falta de Docker (`spawnSync docker ENOENT`). Pendiente aplicar la migración en una base desechable, ejecutar regresiones y comprobar permisos efectivos antes del despliegue.
+
 ### 02/12/2026 - UX-QUOTE-EDIT-RETURN-01 - Guardado explícito y retorno a la cartera
 
 - Estado: publicado en Production el 02/12/2026, commit funcional `e8395459d7d3d1c5375e2acf7ca1c2dc08475cde`. Prueba con sesión autenticada pendiente.

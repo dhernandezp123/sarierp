@@ -48,13 +48,21 @@ select ('ad062000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'AUD06-PKG-'||n,
   case when n=4 then 'En Tránsito' else 'Recibido en Miami' end,
   case when n=3 then 'ad060000-0000-4000-8000-000000000100'::uuid else '00000000-0000-4000-8000-000000000001'::uuid end
 from generate_series(1,9)n;
+insert into public.miami_packages(tracking_number,cargo_status,tenant_id,received_at)
+values ('AUD06-PKG-2','Recibido en Miami','ad060000-0000-4000-8000-000000000100',now()+interval '1 minute');
 insert into public.miami_pre_alerts(id,cliente_id,tracking_number,tenant_id)
 values ('ad064000-0000-4000-8000-000000000001','ad061000-0000-4000-8000-000000000001','AUTO-AUD06','00000000-0000-4000-8000-000000000001'),
   ('ad064000-0000-4000-8000-000000000002','ad061000-0000-4000-8000-000000000004','AUTO-AUD06','ad060000-0000-4000-8000-000000000100'),
   ('ad064000-0000-4000-8000-000000000003','ad061000-0000-4000-8000-000000000001','SCAN-AUD06','00000000-0000-4000-8000-000000000001'),
   ('ad064000-0000-4000-8000-000000000004','ad061000-0000-4000-8000-000000000001','EXPLICIT-AUD06','00000000-0000-4000-8000-000000000001');
 set local role authenticated;
+select pg_temp.as_user(10);
+select pg_temp.expect_error($cmd$select public.set_miami_package_location('AUD06-PKG-4','A-01')$cmd$,'P0002');
+select pg_temp.expect_error($cmd$select public.update_miami_manifest_carrier('ad063000-0000-4000-8000-000000000001','AUD06 carrier')$cmd$,'P0002');
 select pg_temp.as_user(2);
+select pg_temp.assert_true((select package_id='ad062000-0000-4000-8000-000000000002' and new_rack='A-01'
+  from public.set_miami_package_location('AUD06-PKG-2','A-01')), 'Operations locates the local package despite a newer foreign duplicate');
+select pg_temp.assert_true((select updated_packages=0 from public.update_miami_manifest_carrier('ad063000-0000-4000-8000-000000000001','AUD06 carrier')), 'Existing carrier is a no-op in the same tenant');
 select pg_temp.expect_error($cmd$update public.miami_packages set cliente_id='ad061000-0000-4000-8000-000000000001',warehouse_number='SPS-INVALID',status='Asignado' where id='ad062000-0000-4000-8000-000000000001'$cmd$,'42501');
 select pg_temp.expect_error($cmd$insert into public.miami_packages(tracking_number,status,cliente_id) values('RAW-AUD06','Asignado','ad061000-0000-4000-8000-000000000001')$cmd$,'42501');
 select public.assign_miami_package('ad062000-0000-4000-8000-000000000001','ad061000-0000-4000-8000-000000000001','ad063000-0000-4000-8000-000000000001');

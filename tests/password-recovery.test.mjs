@@ -10,6 +10,7 @@ const targetId = 'aa170000-0000-4000-8000-000000000001'
 
 async function recoveryRequest({ adminRoute = false, user = { id: 'actor' }, actor = { rol: 'Admin', status: 'Aprobado', is_active: true, tenant_id: tenant.id, is_platform_admin: false }, target = { id: targetId, email: 'person@example.test' }, authEmail = 'person@example.test', environment = true, tenantContext = tenant, providerError = null, auditFailure = false, body, } = {}) {
   const calls = { clients: 0, sent: [], filters: [], audits: [] }
+  const background = []
   const service = {
     auth: { admin: { getUserById: async id => { assert.equal(id, target.id); return { data: { user: { id, email: authEmail } }, error: null } } } },
     from(table) {
@@ -24,6 +25,7 @@ async function recoveryRequest({ adminRoute = false, user = { id: 'actor' }, act
   const authQuery = { select() { return authQuery }, eq() { return authQuery }, single: async () => ({ data: actor, error: null }) }
   const { POST } = loadTs(adminRoute ? 'src/app/api/admin/users/password-recovery/route.ts' : 'src/app/api/auth/password-recovery/route.ts', {
     'next/headers': { headers: async () => new Headers() },
+    'next/server': { NextResponse: Response, after: callback => background.push(callback) },
     '@/src/lib/tenant-context': { readTenantHeaders: () => tenantContext, profileMatchesTenant: (id,t) => !!t && id === t.id },
     '@/src/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user }, error: null }) }, from: () => authQuery }) },
     '@/src/lib/server/password-recovery': {
@@ -32,7 +34,10 @@ async function recoveryRequest({ adminRoute = false, user = { id: 'actor' }, act
     },
   })
   const response = await POST(new Request('https://sari.forwarders.app/api/recovery', { method:'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body ?? (adminRoute ? { userId: targetId, email: 'attacker@example.test' } : { email: ' Person@Example.Test ' })) }))
-  return { response, body: await response.json(), calls }
+  const bodyResult = await response.json()
+  const filtersAtResponse = [...calls.filters]
+  await Promise.all(background.map(callback => callback()))
+  return { response, body: bodyResult, calls, filtersAtResponse, backgroundCount: background.length }
 }
 
 test('recuperación pública no revela cuentas y limita la consulta a la empresa validada', async () => {
@@ -40,6 +45,10 @@ test('recuperación pública no revela cuentas y limita la consulta a la empresa
   assert.equal(known.response.status,202)
   assert.deepEqual(known.body,unknown.body)
   assert.deepEqual(known.body,throttled.body)
+  assert.deepEqual(known.filtersAtResponse, [])
+  assert.deepEqual(unknown.filtersAtResponse, [])
+  assert.equal(known.backgroundCount, 1)
+  assert.equal(unknown.backgroundCount, 1)
   assert.deepEqual(known.calls.sent,[{ email:'person@example.test',hostname:'sari.forwarders.app' }])
   assert.ok(known.calls.filters.some(([key,value]) => key==='tenant_id' && value===tenant.id))
   assert.equal(unknown.calls.sent.length,0)

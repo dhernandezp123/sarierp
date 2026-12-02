@@ -90,19 +90,43 @@ select pg_temp.as_user(1);
 insert into ids select 'u3', public.ai_assistant_begin('claude-haiku-4-5');
 select pg_temp.assert_true((select used_today = 1 from public.ai_assistant_my_status()), 'el limite es por usuario');
 
--- Cierre: solo la pregunta propia, en curso y de la empresa actual.
+-- Cierre: solo el servidor, con el perfil y la empresa de la reserva.
 select pg_temp.as_user(2);
-select public.ai_assistant_finish((select id from ids where name = 'u1'), 'Respondida', 1200, 300, 5000, 900, 0.0135, 2, 4200);
+select pg_temp.expect_error(
+  $$select public.ai_assistant_finish((select id from ids where name = 'u1'), 'a1a10000-0000-4000-8000-000000000100', auth.uid(), 'Respondida', 1, 1, 0, 0, 0, 0, 1)$$,
+  'permission denied', 'usuario no puede cerrar una reserva propia'
+);
+reset role;
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select public.ai_assistant_finish((select id from ids where name = 'u1'),
+  'a1a10000-0000-4000-8000-000000000100', 'a1a10000-0000-4000-8000-000000000002',
+  'Respondida', 1200, 300, 5000, 900, 0.0135, 2, 4200);
 select pg_temp.assert_true((select status = 'Respondida' and input_tokens = 1200 and gateway_credits = 0.0135 and tool_calls = 2 and finished_at is not null
-  from public.ai_assistant_usage where id = (select id from ids where name = 'u1')), 'consumo registrado');
-select pg_temp.expect_error(format($$select public.ai_assistant_finish(%L, 'Respondida', 1, 1, 0, 0, 0, 0, 1)$$, (select id from ids where name = 'u1')), 'Pregunta no disponible', 'no se cierra dos veces');
-select pg_temp.expect_error(format($$select public.ai_assistant_finish(%L, 'En curso', 1, 1, 0, 0, 0, 0, 1)$$, (select id from ids where name = 'u2')), 'Estado invalido', 'estado final invalido');
-select pg_temp.expect_error(format($$select public.ai_assistant_finish(%L, 'Error', 1, 1, 0, 0, 0, 0, 1)$$, (select id from ids where name = 'u3')), 'Pregunta no disponible', 'no cierra la pregunta de otro usuario');
-select public.ai_assistant_finish((select id from ids where name = 'u2'), 'Error', -5, 10, 0, 0, -1, 999, 9999999);
+  from public.ai_assistant_usage where id = (select id from ids where name = 'u1')), 'consumo del servidor registrado');
+select pg_temp.expect_error(
+  $$select public.ai_assistant_finish((select id from ids where name = 'u1'), 'a1a10000-0000-4000-8000-000000000100', 'a1a10000-0000-4000-8000-000000000002', 'Respondida', 1, 1, 0, 0, 0, 0, 1)$$,
+  'Pregunta no disponible', 'no se cierra dos veces'
+);
+select pg_temp.expect_error(
+  $$select public.ai_assistant_finish((select id from ids where name = 'u2'), 'a1a10000-0000-4000-8000-000000000100', 'a1a10000-0000-4000-8000-000000000002', 'En curso', 1, 1, 0, 0, 0, 0, 1)$$,
+  'Estado invalido', 'estado final invalido'
+);
+select pg_temp.expect_error(
+  $$select public.ai_assistant_finish((select id from ids where name = 'u3'), 'a1a10000-0000-4000-8000-000000000100', 'a1a10000-0000-4000-8000-000000000002', 'Error', 1, 1, 0, 0, 0, 0, 1)$$,
+  'Pregunta no disponible', 'la reserva pertenece a otro perfil'
+);
+select pg_temp.expect_error(
+  $$select public.ai_assistant_finish((select id from ids where name = 'u2'), 'a1a10000-0000-4000-8000-000000000200', 'a1a10000-0000-4000-8000-000000000002', 'Error', 1, 1, 0, 0, 0, 0, 1)$$,
+  'Pregunta no disponible', 'la reserva pertenece a otra empresa'
+);
+select public.ai_assistant_finish((select id from ids where name = 'u2'),
+  'a1a10000-0000-4000-8000-000000000100', 'a1a10000-0000-4000-8000-000000000002',
+  'Error', -5, 10, 0, 0, -1, 999, 9999999);
 select pg_temp.assert_true((select input_tokens = 0 and gateway_credits = 0 and tool_calls = 100 and duration_ms = 600000
   from public.ai_assistant_usage where id = (select id from ids where name = 'u2')), 'valores fuera de rango acotados');
-select pg_temp.as_user(5);
-select pg_temp.expect_error(format($$select public.ai_assistant_finish(%L, 'Error', 1, 1, 0, 0, 0, 0, 1)$$, (select id from ids where name = 'u3')), 'Pregunta no disponible', 'otra empresa no cierra preguntas ajenas');
+reset role;
+set local role authenticated;
 
 -- Lectura por RLS: Admin ve su empresa; cada usuario solo lo propio; otra empresa nada.
 select pg_temp.as_user(1);

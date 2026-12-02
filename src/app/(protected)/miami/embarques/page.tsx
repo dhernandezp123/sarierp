@@ -14,6 +14,7 @@ import {
   normalizeCompanyBranding,
 } from '@/src/lib/company-branding'
 import { loadMiamiDispatch } from '@/src/lib/miami-reads'
+import { escapeHtml } from '@/src/lib/escape-html'
 import { useUser } from '@/src/hooks/useUser'
 import { Pagination } from '@/src/components/ui/Pagination'
 
@@ -146,12 +147,12 @@ export default function EmbarquesPage() {
     const rows = items.map((p, i) => `
       <tr>
         <td>${i + 1}</td>
-        <td>${p.warehouse_number || '—'}</td>
-        <td>${p.tracking_number}</td>
-        <td>${(p.clientes as any)?.nombre || '—'}</td>
-        <td>${(p.clientes as any)?.codigo_cliente || '—'}</td>
-        <td>${p.tipo_carga || 'Paquetería'}</td>
-        <td>${p.weight_lbs ? `${p.weight_lbs} lbs` : '—'}</td>
+        <td>${escapeHtml(p.warehouse_number || '—')}</td>
+        <td>${escapeHtml(p.tracking_number)}</td>
+        <td>${escapeHtml(p.clientes?.nombre || '—')}</td>
+        <td>${escapeHtml(p.clientes?.codigo_cliente || '—')}</td>
+        <td>${escapeHtml(p.tipo_carga || 'Paquetería')}</td>
+        <td>${escapeHtml(p.weight_lbs ? `${p.weight_lbs} lbs` : '—')}</td>
       </tr>`).join('')
 
     const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Lista de Embarque</title>
@@ -166,12 +167,12 @@ export default function EmbarquesPage() {
       .footer { margin-top: 16px; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; }
       @media print { body { margin: 10mm; } }
     </style></head><body>
-    <h2>${companyName}</h2>
+    <h2>${escapeHtml(companyName)}</h2>
     <p>Lista de Embarque — Miami → Honduras</p>
     <p>Fecha: ${today} &nbsp;|&nbsp; Total paquetes: ${items.length} &nbsp;|&nbsp; Peso total: ${totalWeight.toFixed(2)} lbs</p>
     <table><thead><tr><th>#</th><th>WH #</th><th>Tracking</th><th>Cliente</th><th>Código</th><th>Tipo</th><th>Peso</th></tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="footer">Generado: ${today} — ${tradeName} ERP</div>
+    <div class="footer">Generado: ${today} — ${escapeHtml(tradeName)} ERP</div>
     </body></html>`
 
     const win = window.open('', '_blank')
