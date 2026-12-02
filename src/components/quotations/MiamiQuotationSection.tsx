@@ -325,6 +325,7 @@ export function MiamiQuotationSection({
                   <label className={fieldLabelClass}>FT3</label>
                   <input
                     type="number"
+                    data-field="miami-ft3"
                     value={miami.miamiCalc.ft3}
                     onChange={(e) =>
                       miami.setMiamiCalc({
@@ -476,6 +477,7 @@ export function MiamiQuotationSection({
                   <label className={fieldLabelClass}>Peso real (kg)</label>
                   <input
                     type="number"
+                    data-field="miami-kg"
                     value={miami.miamiCalc.kg}
                     onChange={(e) =>
                       miami.setMiamiCalc({

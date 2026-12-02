@@ -37,25 +37,48 @@ export function hydrateCustomsCharges(items: Array<{
   })) : newCustomsCharges()
 }
 
-export function validateCustomsQuotation(charges: CustomsCharge[], data: {
+type CustomsValidationData = {
   commodity: string; puerto_destino: string; delivery_address: string; valid_until: string; pricing_notes?: string
-}, draft = false): string | null {
-  if (charges.some(item => !item.description.trim() ||
-    !Number.isFinite(Number(item.sale)) || !Number.isFinite(Number(item.cost)) ||
-    Number(item.sale) < 0 || Number(item.cost) < 0)) return 'Revisa las descripciones y los importes de los servicios.'
-  if (draft) return null
-  if (!data.commodity.trim() || !data.puerto_destino.trim() || !data.valid_until)
-    return 'Completa mercancía, aduana de despacho y vigencia.'
-  if (!charges.some(item => item.code === 'customs_service' && Number(item.sale) > 0))
-    return 'Ingresa los honorarios del servicio de Aduanas.'
-  if (charges.some(item => item.code === 'customs_delivery') &&
-    (!data.delivery_address.trim() || !charges.some(item => item.code === 'customs_delivery' && Number(item.sale) > 0)))
-    return 'Completa la dirección y el precio de la entrega final.'
+}
+
+export function collectCustomsQuotationIssues(charges: CustomsCharge[], data: CustomsValidationData, draft = false) {
+  const issues: { field: string; message: string }[] = []
+  const add = (field: string, message: string) => {
+    if (!issues.some(issue => issue.field === field)) issues.push({ field, message })
+  }
+  charges.forEach((item, index) => {
+    if (!item.description.trim()) add(`customs-${index}-description`, `Describe el servicio aduanero de la línea ${index + 1}.`)
+    if (!Number.isFinite(Number(item.cost)) || Number(item.cost) < 0) {
+      add(`customs-${index}-cost`, `Revisa el costo del servicio aduanero de la línea ${index + 1}.`)
+    }
+    if (!Number.isFinite(Number(item.sale)) || Number(item.sale) < 0) {
+      add(`customs-${index}-sale`, `Revisa el precio del servicio aduanero de la línea ${index + 1}.`)
+    }
+  })
+  if (draft) return issues
+  if (!data.commodity.trim()) add('commodity', 'Describe la mercancía.')
+  if (!data.puerto_destino.trim()) add('puerto_destino', 'Indica la aduana de despacho.')
+  if (!data.valid_until) add('valid_until', 'Selecciona la fecha de vigencia.')
+  if (!charges.some(item => item.code === 'customs_service' && Number(item.sale) > 0)) {
+    const index = charges.findIndex(item => item.code === 'customs_service')
+    add(index < 0 ? 'customs' : `customs-${index}-sale`, 'Ingresa los honorarios del servicio de Aduanas.')
+  }
+  const delivery = charges.findIndex(item => item.code === 'customs_delivery')
+  if (delivery >= 0) {
+    if (!data.delivery_address.trim()) add('delivery_address', 'Indica la dirección de entrega final.')
+    if (!charges.some(item => item.code === 'customs_delivery' && Number(item.sale) > 0)) {
+      add(`customs-${delivery}-sale`, 'Ingresa el precio de la entrega final.')
+    }
+  }
   const sale = charges.reduce((sum, item) => sum + Number(item.sale), 0)
   const cost = charges.reduce((sum, item) => sum + Number(item.cost), 0)
   if (sale > 0 && (sale - cost) / sale < 0.05 && !data.pricing_notes?.trim())
-    return 'Justifica el margen menor al 5% en las notas internas de rentabilidad.'
-  return null
+    add('pricing_notes', 'Justifica el margen menor al 5% en las notas internas de rentabilidad.')
+  return issues
+}
+
+export function validateCustomsQuotation(charges: CustomsCharge[], data: CustomsValidationData, draft = false) {
+  return collectCustomsQuotationIssues(charges, data, draft)[0]?.message ?? null
 }
 
 export function buildCustomsPricingItems(quotationId: string, charges: CustomsCharge[], taxRate: number,

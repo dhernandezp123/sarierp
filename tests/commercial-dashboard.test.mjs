@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import loadTs from './load-ts.mjs'
+import { mountPage } from './page-harness.mjs'
 
 const { isInCreationPeriod, previousCreationPeriod, summarizeCommercialQuotes, commercialChange } = loadTs('src/lib/commercial-dashboard.ts')
 
@@ -50,6 +51,7 @@ test('Margen ponderado y cierre excluyen borradores y oportunidades abiertas', (
   assert.equal(summary.wonProfit, 140)
   assert.ok(Math.abs(summary.margin - 14) < 1e-10)
   assert.equal(summary.openSale, 1000)
+  assert.equal(summary.openCount, 3)
   assert.equal(summary.closeRate, 2 / 3 * 100)
   const empty = summarizeCommercialQuotes([], (row) => row)
   assert.equal(empty.margin, null)
@@ -63,4 +65,50 @@ test('Variaciones sin base y tasas en puntos porcentuales no inventan crecimient
   assert.equal(commercialChange(null, 50, true), 'Sin base comparable')
   assert.equal(commercialChange(75, 50, true), '+25.0 pp')
   assert.equal(commercialChange(120, 100), '+20.0%')
+})
+
+test('las prioridades por rol conservan cotizaciones fuera del período y no duplican expedientes', async () => {
+  const quotes = [
+    { id: 'sent', status: 'Enviada al Cliente' },
+    { id: 'pending', status: 'Pendiente de Fijar Precios', agent_quotes: [{ is_selected: true, valid_until: '2020-02-01' }] },
+    { id: 'another', status: 'Pendiente de Fijar Precios' },
+    { id: 'more', status: 'Pendiente de Fijar Precios' },
+  ].map(row => ({ ...row, quotation_number: row.id, created_at: '2020-01-01' }))
+  for (const [rol, first] of [['Ventas', 'sent'], ['Pricing', 'pending'], ['Admin', 'pending'], ['Operaciones', null]]) {
+    const supabase = { from(table) {
+      const chain = {
+        select: () => chain, is: () => chain, eq: () => chain, order: () => chain, in: () => chain,
+        range: async () => ({ data: table === 'quotations' ? quotes : [], error: null }),
+      }
+      return chain
+    } }
+    const app = mountPage('src/app/(protected)/dashboard/page.tsx', {
+      '@/src/lib/supabase/client': { supabase },
+      '@/src/hooks/useUser': { useUser: () => ({ user: { id: 'owner' }, profile: { rol }, loading: false }) },
+    }, { expand: type => ['Panel', 'Header'].includes(type.name) })
+    try {
+      await app.ready()
+      if (!first) {
+        assert.ok(app.button('Abrir Operaciones'))
+        assert.match(app.text(), /Resumen operativo/)
+        assert.equal(app.button('Ir a Operaciones'), undefined)
+        continue
+      }
+      const queue = () => app.findAll(node => node.type === 'li').map(node => app.text(node))
+      assert.equal(queue().length, 3)
+      assert.equal(new Set(queue()).size, 3)
+      assert.ok(queue()[0].includes(first))
+      assert.match(app.text(), /Venció hace/)
+      assert.equal(app.find(node => node.props?.type === 'date'), undefined)
+      const before = queue()
+      app.button('Personalizado').props.onClick()
+      app.render()
+      assert.equal(app.findAll(node => node.props?.type === 'date').length, 2)
+      app.button('Todo').props.onClick()
+      app.render()
+      assert.deepEqual(queue(), before)
+      const metric = app.find(node => node.props?.title === 'Valor de oportunidades abiertas')
+      assert.match(metric.props.description, /^4 cotizaciones abiertas/)
+    } finally { app.cleanup() }
+  }
 })

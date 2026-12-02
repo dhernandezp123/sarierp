@@ -15,6 +15,7 @@ async function form({product='miami_lcl',clientPolicy=false,saleRate=1,company=s
   const freight=id=>({quotation_id:id,rate_code:product==='miami_lcl'?'miami_lcl_freight':'miami_air_freight',description:product==='miami_lcl'?'Flete Miami LCL':'Flete Miami Aéreo Consolidado',item_type:'freight',quantity:1,cost_amount:0,sale_amount:500,total_amount:500,taxable:false,tax_amount:0,tax_rate:0})
   const client={from(table){const q=new Proxy({},{get(_t,key){if(key==='then')return(resolve,reject)=>Promise.resolve({data:table==='clientes'?[customer,otherCustomer]:table==='quotations'?sourceQuote:table==='pricing_items'?sourceItems:[],error:null}).then(resolve,reject);return()=>q}});return q}}
   const page=mountPage('src/app/(protected)/quotations/new/page.tsx',{
+    '@/src/components/quotations/QuotationValidationSummary':{QuotationValidationSummary:'ValidationSummary',focusQuotationField(){}},
     '@/src/components/clientes/ClientProfilePreview':{ClientProfilePreview:'ClientProfilePreview'},
     '../../../../hooks/useUser':{useUser:()=>({profile:{id:'seller',rol:'Ventas'}})},
     '../../../../lib/supabase/client':{supabase:client},
@@ -102,7 +103,10 @@ test('seguro predeterminado del cliente se aplica sin marcar; faltan datos impid
   try {
     assert.equal(f.page.find(n=>n.props?.name==='requires_insurance').props.checked,true)
     await f.page.button('Crear cotización aprobada').props.onClick()
-    assert.equal(f.saves.length,0);assert.ok(f.errors.some(e=>e.includes('FOB')))
+    f.page.render()
+    assert.equal(f.saves.length,0)
+    const issues=f.page.find(node=>node.type==='ValidationSummary').props.issues
+    assert.ok(issues.some(issue=>issue.field==='commercial_value' && issue.message.includes('FOB')))
     await f.page.button('Guardar borrador').props.onClick()
     assert.equal(f.saves[0].quotation.status,'Borrador')
     assert.equal(f.saves[0].quotation.requires_insurance,true)

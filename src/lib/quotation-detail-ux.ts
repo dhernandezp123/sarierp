@@ -33,3 +33,10 @@ export function quotationListHref(value?: string | null) {
     return '/historico' + (query.size ? '?' + query.toString() : '')
   } catch { return '/historico' }
 }
+
+export function quotationNavigation(id: string, returnTo: string | null) {
+  const listHref = quotationListHref(returnTo)
+  const path = '/quotations/' + encodeURIComponent(id)
+  const query = listHref === '/historico' ? '' : '?returnTo=' + encodeURIComponent(listHref)
+  return { listHref, detailHref: path + query, editHref: path + '/edit' + query }
+}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { NumberInput } from '@/src/components/ui/NumberInput'
 import { FormField } from '@/src/components/ui/form-field'
 import { miamiRateDestinationOptions, miamiRateLabel, normalizeMiamiRateDestination, selectMiamiDestinationRates, type MiamiRateDestination } from '@/src/lib/miami-rate-destination'
@@ -49,6 +49,12 @@ export default function ClienteProfilePage() {
   const params = useParams()
   const router = useRouter()
   const id = params.id as string
+  const query = useSearchParams()
+  const fromActivity = query.get('desde') === 'actividad'
+  const returnParams = new URLSearchParams(query.toString())
+  returnParams.delete('desde')
+  const backHref = fromActivity ? `/clientes/activity?${returnParams}` : '/clientes'
+  const backLabel = fromActivity ? 'Volver a actividad de clientes' : 'Volver a clientes'
   const { hasIndividualAccess } = useClientRateAccess(id)
   const canManageRates = canManageClientRates(profile?.rol, hasIndividualAccess)
 
@@ -366,6 +372,7 @@ export default function ClienteProfilePage() {
         <Breadcrumbs
           items={[
             { label: 'Clientes', href: '/clientes' },
+            ...(fromActivity ? [{ label: 'Actividad de clientes', href: backHref }] : []),
             { label: cliente.nombre || 'Perfil de cliente' },
           ]}
         />
@@ -373,10 +380,10 @@ export default function ClienteProfilePage() {
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => router.push('/clientes')}
+            onClick={() => router.push(backHref)}
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            Volver a clientes
+            {backLabel}
           </button>
 
           <button

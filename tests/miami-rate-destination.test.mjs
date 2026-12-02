@@ -104,7 +104,7 @@ test('real client profile edits TGU without changing SPS preference, protects un
     '../../../../lib/supabase/client':{supabase:client},'@/src/lib/supabase/client':{supabase:client},
     '@/src/hooks/useClientRateAccess':{useClientRateAccess:()=>({hasIndividualAccess:true})},
     '@/src/components/clientes/ClientRateHistory':{ClientRateHistory:'History'},
-    'next/navigation':{useParams:()=>({id:'client'}),useRouter:()=>({push(){}})},
+    'next/navigation':{useSearchParams:()=>new URLSearchParams(),useParams:()=>({id:'client'}),useRouter:()=>({push(){}})},
     '@/src/lib/pricing-catalogs':{...catalogs,fetchActiveClientRateCatalog:async()=>defaultClientRateCatalog},
   })
   const selector=()=>page.find(n=>n.props?.['aria-label']==='Tarifario del cliente')

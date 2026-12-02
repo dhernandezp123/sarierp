@@ -81,3 +81,47 @@ test('Contabilidad no ve la opción de crear cliente en la cotización', async (
     cleanup()
   }
 })
+
+test('los faltantes de creación persisten, llevan al campo y se actualizan al corregir o cambiar de acción', async () => {
+  const { page, cleanup } = await mountNewQuotation('Ventas')
+  const previousDocument = globalThis.document
+  const previousCss = globalThis.CSS
+  const focused = []
+  globalThis.CSS = { escape: value => value }
+  globalThis.document = {
+    querySelector(selector) {
+      return {
+        scrollIntoView() {},
+        matches: predicate => predicate !== ':disabled',
+        focus: () => focused.push(selector),
+      }
+    },
+  }
+  try {
+    const summary = () => page.find(node => node.props?.id === 'quotation-validation')
+    assert.equal(summary(), undefined)
+    await page.button('Enviar a Pricing').props.onClick()
+    page.render()
+    assert.match(page.text(summary()), /datos por revisar para enviar a Pricing/)
+    assert.match(focused[0], /cliente_id/)
+    page.button('Selecciona el producto \/ servicio').props.onClick()
+    assert.match(focused.at(-1), /service_product/)
+    page.find(node => node.props?.name === 'service_product').props.onChange({target:{value:'other_origin_fcl'}})
+    page.render()
+    assert.equal(page.button('Selecciona el producto \/ servicio'), undefined)
+    assert.ok(page.button('Selecciona el Incoterm'))
+    await page.button('Guardar borrador').props.onClick()
+    page.render()
+    assert.match(page.text(summary()), /1 dato por revisar para guardar el borrador/)
+    assert.equal(page.button('Selecciona el Incoterm'), undefined)
+    page.find(node => node.type === 'ClienteCombobox').props.onChange('client')
+    page.render()
+    assert.equal(summary(), undefined)
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+    if (previousCss === undefined) delete globalThis.CSS
+    else globalThis.CSS = previousCss
+    cleanup()
+  }
+})

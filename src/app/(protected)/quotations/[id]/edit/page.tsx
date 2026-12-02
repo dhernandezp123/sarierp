@@ -1,21 +1,22 @@
 'use client'
 
 import { CustomsQuotationSection } from '@/src/components/quotations/CustomsQuotationSection'
-import { buildCustomsPricingItems, hydrateCustomsCharges, newCustomsCharges, validateCustomsQuotation } from '@/src/lib/customs-quotation'
+import { buildCustomsPricingItems, hydrateCustomsCharges, newCustomsCharges, collectCustomsQuotationIssues } from '@/src/lib/customs-quotation'
 import { getCargoStructure, getProductTransportRule, isCustomsOnly, usesOwnPricing } from '@/src/lib/quotation-products'
 
 import {
-  type CargoDimensionLine, type CargoLineIssue, calculateLineCbm,
+  type CargoDimensionLine, calculateLineCbm,
   calculateLineFt3, getAirChargeableWeights, getLineUnitWeightLbs,
   getLineTotalWeightLbs, getLineTotalWeightKg, normalizeLegacyBlankInchLine,
 } from '@/src/lib/quotation-cargo'
-import type { ContainerLine } from '@/src/lib/quotation-form'
+import { QuotationValidationSummary, focusQuotationField } from '@/src/components/quotations/QuotationValidationSummary'
+import type { ContainerLine, FormIssue } from '@/src/lib/quotation-form'
 import { getCargoSignature, getEditCargoTotals, getEditProductSelection, getProductRuleMismatch, planQuotationEditCargo } from '@/src/lib/quotation-edit'
 import { CargoLinesEditor } from '@/src/components/quotations/CargoLinesEditor'
 import { ContainerLinesEditor } from '@/src/components/quotations/ContainerLinesEditor'
 
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 
@@ -31,8 +32,9 @@ import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog'
 import { ClienteCombobox } from '@/src/components/ui/ClienteCombobox'
 import { ClientProfilePreview } from '@/src/components/clientes/ClientProfilePreview'
 import NewClientDialog, { type CreatedClient } from '@/src/components/clientes/NewClientDialog'
-import { canTransition } from '@/src/lib/quotation-status'
+import { canTransitionForRole } from '@/src/lib/quotation-status'
 import { quotationRevision } from '@/src/lib/quotation-transition'
+import { quotationNavigation } from '@/src/lib/quotation-detail-ux'
 import {
   fetchActiveServiceProducts,
   serviceProducts,
@@ -44,15 +46,7 @@ import {
   fieldClass,
   primaryButtonClass,
   secondaryButtonClass,
-  fieldLabelClass,
 } from '@/src/lib/ui-classes'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/src/components/ui/dialog'
 
 const formatNumber = (value: number, decimals = 2) =>
   Number(value || 0).toLocaleString('en-US', {
@@ -93,7 +87,9 @@ function AccessDenied() {
 
 export default function EditQuotationPage() {
   const { profile, loading: userLoading } = useUser()
-  const params = useParams()
+  const params = useParams<{ id: string }>()
+  const searchParams = useSearchParams()
+  const { listHref, detailHref } = quotationNavigation(params.id, searchParams.get('returnTo'))
   const router = useRouter()
   const role = profile?.rol || ''
   const isAdmin = role === 'Admin'
@@ -108,10 +104,8 @@ export default function EditQuotationPage() {
   const [saving, setSaving] = useState(false)
   const saveInFlight = useRef(false)
   const [quotationNumber, setQuotationNumber] = useState<string | null>(null)
-  const [sendPricingDialogOpen, setSendPricingDialogOpen] = useState(false)
   const [statusRevision, setStatusRevision] = useState<number | string | null>(null)
-  const [repricingReason, setRepricingReason] = useState('')
-  const [savingAfterEdit, setSavingAfterEdit] = useState(false)
+  const [attemptedAction, setAttemptedAction] = useState<'save' | 'advance' | null>(null)
   const [clientes, setClientes] = useState<any[]>([])
   const [originalClienteId, setOriginalClienteId] = useState('')
   const [countries, setCountries] = useState<any[]>([])
@@ -120,9 +114,8 @@ export default function EditQuotationPage() {
   const [containerTypes, setContainerTypes] = useState<any[]>([])
   const [containerLines, setContainerLines] = useState<ContainerLine[]>([])
   const [cargoLines, setCargoLines] = useState<CargoDimensionLine[]>([])
-  const [cargoLineIssues, setCargoLineIssues] = useState<Record<string, CargoLineIssue[]>>({})
   // Carga tal como se abrió (o se guardó por última vez) para saber si se modificó.
-  const loadedCargo = useRef({ quoteType: '', containers: [] as ContainerLine[], cargo: [] as CargoDimensionLine[] })
+  const [loadedCargo, setLoadedCargo] = useState({ quoteType: '', containers: [] as ContainerLine[], cargo: [] as CargoDimensionLine[] })
   const [modeChangePending, setModeChangePending] = useState<{
     kind: 'quote_type' | 'service_product' | 'product_rule'
     value: string
@@ -266,7 +259,7 @@ export default function EditQuotationPage() {
     }
 
     setStatusRevision(data.status_revision)
-    loadedCargo.current.quoteType = data.quote_type || ''
+    setLoadedCargo(previous => ({ ...previous, quoteType: data.quote_type || '' }))
     setFormData({
       cliente_id: data.cliente_id || '',
       miami_rate_destination: data.miami_rate_destination || '',
@@ -349,7 +342,7 @@ export default function EditQuotationPage() {
       quantity: Number(line.quantity || 1),
       notes: line.notes || null,
     }))
-    loadedCargo.current.containers = lines
+    setLoadedCargo(previous => ({ ...previous, containers: lines }))
     setContainerLines(lines)
   }
 
@@ -387,7 +380,7 @@ export default function EditQuotationPage() {
         manualCbm: volumeMode === 'manual' ? String(line.cbm || '') : '',
       }
     }).map(normalizeLegacyBlankInchLine)
-    loadedCargo.current.cargo = lines
+    setLoadedCargo(previous => ({ ...previous, cargo: lines }))
     setCargoLines(lines)
   }
 
@@ -560,60 +553,56 @@ export default function EditQuotationPage() {
     if (!quote_type) toast.info(`Selecciona la modalidad: ${mismatch.rule.modalities.join(' o ')}`)
   }
 
-  const handleSendToPricing = async () => { await handleSave(true) }
-
-  const handleSave = async (sendToPricing = false) => {
-    if (!params.id || saveInFlight.current) return
-    if (sendToPricing && (formData.status === 'Ganada' || !canTransition(formData.status, 'Pendiente de Fijar Precios'))) {
-      toast.error('No se puede enviar desde este estado. Para una cotización ganada usa Reabrir para Repricing.')
-      return
+  function validateEdit(sendToPricing: boolean) {
+    const issues: FormIssue[] = []
+    if (!formData.cliente_id) issues.push({field: 'cliente_id', message: 'Selecciona el cliente.'})
+    if (sendToPricing && !formData.tipo_transporte) issues.push({field: 'tipo_transporte', message: 'Selecciona el transporte.'})
+    if (isCustomsFlow) {
+      issues.push(...collectCustomsQuotationIssues(customsCharges, formData, formData.status === 'Borrador' && !sendToPricing))
+    } else if (!formData.commodity.trim()) {
+      issues.push({field: 'commodity', message: 'Describe la mercancía o carga.'})
     }
-    if (sendToPricing && (!formData.tipo_transporte || !formData.quote_type)) {
-      toast.error('Selecciona el transporte y tipo de cotización')
-      return
-    }
-    if (sendToPricing && formData.status !== 'Borrador' && !repricingReason.trim()) {
-      setSendPricingDialogOpen(true)
-      toast.error('Ingresa el motivo para volver a solicitar pricing.')
-      return
-    }
-
-    if (!formData.cliente_id) {
-      toast.error('Debes seleccionar un cliente')
-      return
-    }
-
-    if (!formData.commodity.trim() && (!isCustomsOnly(formData.service_product) || formData.status !== 'Borrador' || sendToPricing)) {
-      toast.error('Debes ingresar Commodity/Descripción de la carga')
-      return
-    }
-    if (isCustomsOnly(formData.service_product)) {
-      const error = validateCustomsQuotation(customsCharges, formData, formData.status === 'Borrador' && !sendToPricing)
-      if (error) { toast.error(error); return }
-    }
-
-    const isMiamiCargo = usesOwnPricing(formData.service_product) && !isCustomsOnly(formData.service_product)
-    const cargoStructure = isMiamiCargo ? 'loose' : getCargoStructure(formData.quote_type)
     const cargoPlan = planQuotationEditCargo({
       status: formData.status,
       sendToPricing,
-      isMiamiFlow: isMiamiCargo,
+      isMiamiFlow,
       quoteType: formData.quote_type,
       cargoIntact:
         getCargoSignature(formData.quote_type, containerLines, cargoLines) ===
-        getCargoSignature(loadedCargo.current.quoteType, loadedCargo.current.containers, loadedCargo.current.cargo),
+        getCargoSignature(loadedCargo.quoteType, loadedCargo.containers, loadedCargo.cargo),
       containerLines,
       cargoLines,
       productMismatch: Boolean(productMismatch),
     })
-    setCargoLineIssues(cargoPlan.issuesByLine)
-    if (!cargoPlan.ok) {
-      toast.error(cargoPlan.message)
-      const target = document.querySelector<HTMLElement>(`[data-field="${cargoPlan.field}"], [name="${cargoPlan.field}"]`)
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      if (target?.matches('select, input, textarea')) target.focus({ preventScroll: true })
+
+    if (!cargoPlan.ok) issues.push({field: cargoPlan.field, message: cargoPlan.message})
+    if (sendToPricing && !formData.quote_type && !issues.some(issue => issue.field === 'quote_type')) {
+      issues.push({field: 'quote_type', message: 'Selecciona la modalidad de cotización.'})
+    }
+    if (isMiamiFlow && !miami.canUseMiamiCalculator) {
+      if (formData.cliente_id) issues.push({field: 'miami_rate_destination', message: 'Revisa las tarifas Miami del cliente y el destino.'})
+    } else if (formData.service_product === 'miami_lcl' && miami.lclEstimated <= 0) {
+      issues.push({field: 'miami-ft3', message: 'Ingresa FT3 o libras para calcular la tarifa Miami LCL.'})
+    } else if (formData.service_product === 'miami_air' && miami.airEstimated <= 0) {
+      issues.push({field: 'miami-kg', message: 'Ingresa kg para calcular la tarifa Miami Aéreo.'})
+    }
+    return { issues, cargoPlan }
+  }
+
+  const handleSave = async (sendToPricing = false) => {
+    if (!params.id || saveInFlight.current) return
+    if (sendToPricing && !canAdvanceDraft) {
+      toast.error('Solo puedes avanzar un borrador desde este editor.')
       return
     }
+    setAttemptedAction(sendToPricing ? 'advance' : 'save')
+    const { issues, cargoPlan } = validateEdit(sendToPricing)
+    if (issues.length) {
+      focusQuotationField(issues[0].field)
+      return
+    }
+    if (!cargoPlan.ok) return
+    const cargoStructure = isMiamiFlow ? 'loose' : getCargoStructure(formData.quote_type)
     const replacesCargo = cargoPlan.replace
     const savedCargoLines = cargoPlan.cargoLinesToSave
     const cargoTotals = getEditCargoTotals({
@@ -625,21 +614,6 @@ export default function EditQuotationPage() {
 
     const quotationId = params.id as string
     const saveIsMiamiFlow = usesOwnPricing(formData.service_product)
-
-    if (miami.isMiamiFlow && !miami.canUseMiamiCalculator) {
-      toast.error('No hay tarifas Miami disponibles para este cliente. Revisa las tarifas antes de guardar.')
-      return
-    }
-
-    if (formData.service_product === 'miami_lcl' && miami.lclEstimated <= 0) {
-      toast.error('Ingresa FT3 o libras para calcular la tarifa Miami LCL')
-      return
-    }
-
-    if (formData.service_product === 'miami_air' && miami.airEstimated <= 0) {
-      toast.error('Ingresa KG para calcular la tarifa Miami Aereo')
-      return
-    }
 
     const miamiPricingItems = isCustomsOnly(formData.service_product)
       ? buildCustomsPricingItems(quotationId, customsCharges, miami.taxRatePercent, miami.supplierName, profile?.id)
@@ -741,7 +715,7 @@ export default function EditQuotationPage() {
         p_quotation_id: quotationId,
         p_expected_status: formData.status,
         p_expected_revision: quotationRevision({ id: quotationId, status: formData.status, status_revision: statusRevision }),
-        p_repricing_reason: repricingReason.trim() || null,
+        p_repricing_reason: null,
         p_quotation_data: quotationPayload,
         p_replace_containers: replacesCargo,
         p_container_lines: containerRows,
@@ -753,12 +727,11 @@ export default function EditQuotationPage() {
       })
       if (error) throw error
       persisted = true
-      loadedCargo.current = { quoteType: formData.quote_type, containers: containerLines, cargo: cargoLines }
+      setLoadedCargo({ quoteType: formData.quote_type, containers: containerLines, cargo: cargoLines })
       if (cargoPlan.warning) toast.warning(cargoPlan.warning)
       if (saveIsMiamiFlow) setPricingItems(miamiPricingItems as PricingItem[])
       if (sendToPricing && !isCustomsOnly(formData.service_product)) {
         setFormData(previous => ({ ...previous, status: 'Pendiente de Fijar Precios' }))
-        setSendPricingDialogOpen(false)
         try {
           const users = await fetchPricingUsers()
           const results = await Promise.all(users.map(pricingUser => createNotification({
@@ -824,16 +797,13 @@ export default function EditQuotationPage() {
 
       toast.success(sendToPricing && isCustomsOnly(formData.service_product) ? 'Cotización de aduanas aprobada' : sendToPricing ? 'Cambios guardados y cotización enviada a Pricing' : 'Cambios guardados correctamente')
 
-      if (!sendToPricing && !saveIsMiamiFlow && formData.status === 'Borrador') {
-        setSendPricingDialogOpen(true)
-        return
-      }
       markFormSaved()
-      router.push(`/quotations/${params.id}`)
+      router.push(detailHref)
     } catch (error) {
       if (persisted) {
+        markFormSaved()
         toast.warning('Los cambios se guardaron, pero no se completaron los avisos posteriores.')
-        router.push('/quotations/' + params.id)
+        router.push(detailHref)
       } else {
         toast.error(error instanceof Error ? error.message : (error as { message?: string })?.message || 'No se pudieron guardar los cambios. Intenta nuevamente.')
       }
@@ -900,7 +870,7 @@ export default function EditQuotationPage() {
           >
             Reintentar
           </button>
-          <Link href="/quotations" className={secondaryButtonClass}>
+          <Link href={listHref} className={secondaryButtonClass}>
             Volver a cotizaciones
           </Link>
         </div>
@@ -977,6 +947,10 @@ export default function EditQuotationPage() {
   const productMismatch = isCustomsFlow
     ? null
     : getProductRuleMismatch(formData.service_product, formData.tipo_transporte, formData.quote_type)
+  const canAdvanceDraft = formData.status === 'Borrador' && canTransitionForRole(
+    formData.status, isCustomsFlow ? 'Pricing Aprobado' : 'Pendiente de Fijar Precios', role, formData.service_product
+  )
+  const validation = attemptedAction ? validateEdit(attemptedAction === 'advance') : null
   const productLabel =
     serviceProductOptions.find((product) => product.value === formData.service_product)?.label ||
     formData.service_product
@@ -1010,8 +984,8 @@ export default function EditQuotationPage() {
       <div className="max-w-6xl space-y-6">
         <Breadcrumbs
           items={[
-            { label: 'Cotizaciones', href: '/quotations' },
-            { label: quotationNumber || 'Cotización', href: `/quotations/${params.id}` },
+            { label: 'Cotizaciones', href: listHref },
+            { label: quotationNumber || 'Cotización', href: detailHref },
             { label: 'Editar' },
           ]}
         />
@@ -1038,16 +1012,22 @@ export default function EditQuotationPage() {
             </p>
           )}
 
+          {validation && <QuotationValidationSummary
+            issues={validation.issues}
+            action={attemptedAction === 'advance'
+              ? (isCustomsFlow ? 'aprobar la cotización de aduanas' : 'enviar a Pricing')
+              : (formData.status === 'Borrador' ? 'guardar el borrador' : 'guardar los cambios')}
+          />}
           <fieldset disabled={!canEditQuotes} className="contents">
           <section id="quote-general" className="scroll-mt-28">
             <h2 className="text-xl font-bold mb-4">Información General</h2>
 
             <div className="grid gap-4 md:grid-cols-3">
-              <div className={`${fieldGroupClass} md:col-span-2`}>
-                <label className={formLabelClass}>
+              <div data-field="cliente_id" className={`${fieldGroupClass} md:col-span-2`}>
+                <label htmlFor="edit-cliente" className={formLabelClass}>
                   Cliente <span className="text-red-500">*</span>
                 </label>
-                <ClienteCombobox
+                <ClienteCombobox id="edit-cliente"
                   clientes={clientes}
                   value={formData.cliente_id}
                   onChange={handleClienteChange}
@@ -1216,7 +1196,7 @@ export default function EditQuotationPage() {
             )}
           </section>
 
-          {isCustomsFlow && <CustomsQuotationSection data={formData} onChange={(field, value) => setFormData(previous => ({ ...previous, [field]: value }))} charges={customsCharges} setCharges={setCustomsCharges} taxRate={miami.taxRatePercent} />}
+          {isCustomsFlow && <div data-field="customs"><CustomsQuotationSection data={formData} onChange={(field, value) => setFormData(previous => ({ ...previous, [field]: value }))} charges={customsCharges} setCharges={setCustomsCharges} taxRate={miami.taxRatePercent} /></div>}
           {!isCustomsFlow && <>
           {!isMiamiFlow && <section id="quote-route" className="scroll-mt-28 pt-3">
             <h2 className="text-xl font-bold mb-4">Ruta</h2>
@@ -1358,7 +1338,7 @@ export default function EditQuotationPage() {
                 <CargoLinesEditor
                   lines={cargoLines}
                   setLines={setCargoLines}
-                  issuesByLine={cargoLineIssues}
+                  issuesByLine={validation?.cargoPlan.issuesByLine}
                   airWeights={airWeights}
                   removalNote={removalNote}
                 />
@@ -1478,80 +1458,36 @@ export default function EditQuotationPage() {
             className="scroll-mt-28 flex flex-wrap justify-end gap-4"
           >
             <Link
-              href={`/quotations/${params.id}`}
+              href={detailHref}
               className={secondaryButtonClass}
             >
               Cancelar
             </Link>
 
-            {canEditQuotes && formData.status === 'Borrador' && (
-              <button
-                onClick={handleSendToPricing}
-                disabled={saving}
-                className={primaryButtonClass}
-              >
-                {isCustomsFlow ? 'Aprobar cotización de aduanas' : 'Enviar a Pricing'}
-              </button>
-            )}
-
             {canEditQuotes && (
               <button
+                type="button"
                 onClick={() => void handleSave()}
+                disabled={saving}
+                className={canAdvanceDraft ? secondaryButtonClass : primaryButtonClass}
+              >
+                {saving && attemptedAction === 'save' ? 'Guardando…' : formData.status === 'Borrador' ? 'Guardar borrador' : 'Guardar cambios'}
+              </button>
+            )}
+            {canAdvanceDraft && (
+              <button
+                type="button"
+                onClick={() => void handleSave(true)}
                 disabled={saving}
                 className={primaryButtonClass}
               >
-                {saving ? 'Guardando...' : 'Guardar Cambios'}
+                {saving && attemptedAction === 'advance' ? 'Guardando…' : isCustomsFlow ? 'Aprobar cotización de aduanas' : 'Guardar y enviar a Pricing'}
               </button>
             )}
           </div>
           </div>
         </div>
       </div>
-      <Dialog
-        open={sendPricingDialogOpen}
-        onOpenChange={setSendPricingDialogOpen}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Enviar cotización a Pricing</DialogTitle>
-            <DialogDescription>
-              Los cambios fueron guardados correctamente. ¿Deseas enviar esta cotización al equipo de Pricing?
-            </DialogDescription>
-          </DialogHeader>
-
-          {formData.status !== 'Borrador' && (
-            <label className="flex min-w-0 flex-col gap-1.5 text-sm">
-              <span className={fieldLabelClass}>Motivo de la nueva solicitud de pricing</span>
-              <textarea value={repricingReason} onChange={(event) => setRepricingReason(event.target.value)} rows={3} className={fieldClass} />
-            </label>
-          )}
-
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setSendPricingDialogOpen(false)}
-              className={secondaryButtonClass}
-            >
-              No, continuar editando
-            </button>
-
-            <button
-              type="button"
-              disabled={savingAfterEdit}
-              onClick={async () => {
-                setSavingAfterEdit(true)
-
-                await handleSendToPricing()
-
-                setSavingAfterEdit(false)
-              }}
-              className={primaryButtonClass}
-            >
-              {savingAfterEdit ? 'Enviando...' : 'Sí, enviar a Pricing'}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
       <ConfirmDialog
         open={modeChangePending !== null}
         onOpenChange={(open) => { if (!open) setModeChangePending(null) }}

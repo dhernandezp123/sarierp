@@ -31,6 +31,7 @@ export function summarizeCommercialQuotes<T extends { status: string | null }>(
   let wonSale = 0
   let wonProfit = 0
   let openSale = 0
+  let openCount = 0
   let won = 0
   let lost = 0
   for (const quote of quotes) {
@@ -40,10 +41,13 @@ export function summarizeCommercialQuotes<T extends { status: string | null }>(
       wonSale += value.sale
       wonProfit += value.profit
     } else if (quote.status === 'Perdida') lost++
-    else if (openCommercialStatuses.includes(quote.status || '')) openSale += value.sale
+    else if (openCommercialStatuses.includes(quote.status || '')) {
+      openSale += value.sale
+      openCount++
+    }
   }
   return {
-    wonSale, wonProfit, openSale, won, lost,
+    wonSale, wonProfit, openSale, openCount, won, lost,
     margin: wonSale > 0 ? wonProfit / wonSale * 100 : null,
     closeRate: won + lost > 0 ? won / (won + lost) * 100 : null,
   }

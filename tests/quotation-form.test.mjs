@@ -60,7 +60,7 @@ test('Miami y Aduanas usan sus propias validaciones y no las de Pricing', () => 
     isCustomsFlow: true,
     customsCharges: [{ code: 'customs_fee', description: 'Honorarios', cost: '0', sale: '', taxable: true }],
   }))
-  assert.deepEqual(fields(customs), ['customs'])
+  assert.deepEqual(fields(customs), ['commodity', 'puerto_destino', 'customs'])
 })
 
 test('etiquetas y sugerencias de ruta según el transporte', () => {

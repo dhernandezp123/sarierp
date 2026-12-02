@@ -38,7 +38,7 @@ export function QuotationCargoSection({
   formData: QuotationFormData
   handleChange: QuotationFieldChange
   setFormData: Dispatch<SetStateAction<QuotationFormData>>
-  reqClass: (value: string) => string
+  reqClass: (field: string) => string
   containerTypes: { id: string; name: string }[]
   containerLines: ContainerLine[]
   setContainerLines: Dispatch<SetStateAction<ContainerLine[]>>
@@ -116,7 +116,7 @@ export function QuotationCargoSection({
             placeholder="Descripción de la mercancía"
             value={formData.commodity}
             onChange={handleChange}
-            className={`${fieldClass} ${reqClass(formData.commodity)}`}
+            className={`${fieldClass} ${reqClass('commodity')}`}
           />
         </FormField>
 

@@ -59,7 +59,7 @@ test('la ficha real habilita guardar solo para Contabilidad con permiso individu
    '@/src/lib/activity-logger':{createActivityLog:async()=>({ok:true})},
    '@/src/hooks/useClientRateAccess':{useClientRateAccess:()=>({hasIndividualAccess:master})},
    '@/src/components/clientes/ClientRateHistory':{ClientRateHistory:'ClientRateHistory'},
-   'next/navigation':{useParams:()=>({id:'client'}),useRouter:()=>({push(){}}),usePathname:()=>'/clientes/client'},
+   'next/navigation':{useSearchParams:()=>new URLSearchParams(),useParams:()=>({id:'client'}),useRouter:()=>({push(){}}),usePathname:()=>'/clientes/client'},
   })
   try{
    await app.ready();app.button('Tarifas').props.onClick();app.render()

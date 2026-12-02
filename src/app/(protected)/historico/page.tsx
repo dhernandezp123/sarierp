@@ -204,14 +204,6 @@ export default function HistoricoPage() {
   const [page, setPage] = useState(() => Math.max(1, Math.min(100000, Number.parseInt(searchParams.get('page') || '1', 10) || 1)))
   const [pageSize, setPageSize] = useState(() => [25, 50, 100].includes(Number(searchParams.get('pageSize'))) ? Number(searchParams.get('pageSize')) : 25)
 
-  // Los filtros viajan en returnTo para volver al mismo listado desde el detalle.
-  const listReturnTo = () => '/historico?' + new URLSearchParams({ status: statusFilter, from: dateFrom, to: dateTo, search: searchTerm, page: String(page), pageSize: String(pageSize) }).toString()
-  const quotationHref = (id: string) => '/quotations/' + id + '?returnTo=' + encodeURIComponent(listReturnTo())
-  const openQuotation = (id: string) => {
-    window.history.replaceState(null, '', listReturnTo())
-    router.push(quotationHref(id))
-  }
-
   const fetchQuotations = useCallback(async () => {
     const version = ++loadVersion.current
     const isCurrent = () => version === loadVersion.current
@@ -253,10 +245,18 @@ export default function HistoricoPage() {
     return matchesStatus && matchesPeriod && matchesSearch
   })
 
+  // A saved edit may remove the last matching quote on the requested page.
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredQuotations.length / pageSize)))
   const paginatedQuotations = filteredQuotations.slice(
-    (page - 1) * pageSize,
-    page * pageSize
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
   )
+  const listReturnTo = () => '/historico?' + new URLSearchParams({ status: statusFilter, from: dateFrom, to: dateTo, search: searchTerm, page: String(currentPage), pageSize: String(pageSize) }).toString()
+  const quotationHref = (id: string) => '/quotations/' + id + '?returnTo=' + encodeURIComponent(listReturnTo())
+  const openQuotation = (id: string) => {
+    window.history.replaceState(null, '', listReturnTo())
+    router.push(quotationHref(id))
+  }
 
   const wonQuotationsCount = filteredQuotations.filter(
     (quote) => quote.status === 'Ganada'
@@ -555,7 +555,7 @@ export default function HistoricoPage() {
             </Table>
 
             <Pagination
-              page={page}
+              page={currentPage}
               pageSize={pageSize}
               total={filteredQuotations.length}
               onPageChange={setPage}

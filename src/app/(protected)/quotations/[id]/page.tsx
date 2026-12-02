@@ -31,7 +31,7 @@ import { CreateContextTaskDialog } from '@/src/components/tasks/CreateContextTas
 import { createNotification } from '@/src/lib/notifications'
 import { transitionQuotation, quotationRevision } from '@/src/lib/quotation-transition'
 import { allowedTransitions, canTransition, canTransitionForRole } from '@/src/lib/quotation-status'
-import { quotationListHref, quotationTransitionHint } from '@/src/lib/quotation-detail-ux'
+import { quotationNavigation, quotationTransitionHint } from '@/src/lib/quotation-detail-ux'
 import { loadCurrentCompanySettings } from '@/src/lib/company-settings'
 import {
   QUOTATION_LOSS_REASONS,
@@ -389,10 +389,10 @@ export default function QuotationDetailPage() {
 
 function QuotationDetail() {
   const { profile } = useUser()
-  const params = useParams()
+  const params = useParams<{ id: string }>()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const listHref = quotationListHref(searchParams.get('returnTo'))
+  const { listHref, editHref } = quotationNavigation(params.id, searchParams.get('returnTo'))
   const [activeTab, setActiveTab] = useState('resumen')
   const [summarySource, setSummarySource] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -2069,7 +2069,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
 
           {canEditQuotation && (
             <Link
-              href={`/quotations/${quotation.id}/edit`}
+              href={editHref}
               className="flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-semibold shadow-sm transition hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
             >
               <Pencil className="h-4 w-4" />
@@ -2091,7 +2091,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
             quotation.status === 'Perdida' ? 'Puedes reactivarla creando una nueva cotización vinculada.' : 'Consulta las acciones disponibles según tu rol.'
           }</p>
         </div>
-        {quotation.status === 'Borrador' && canEditQuotation ? <Link className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white" href={'/quotations/' + quotation.id + '/edit'}>Completar cotización</Link> :
+        {quotation.status === 'Borrador' && canEditQuotation ? <Link className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white" href={editHref}>Completar cotización</Link> :
           ['Pendiente de Fijar Precios', 'Pricing Aprobado'].includes(quotation.status) && canManagePricing && quotation.service_product !== 'customs_only' ? <Link className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white" href={'/pricing-comparison?quotation=' + quotation.id}>Revisar pricing</Link> :
           canPrepareEmail && quotation.status === 'Pricing Aprobado' && !commercialOptions.length ? <button disabled={emailLoading} onClick={openEmailComposer} className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">Preparar correo</button> :
           quotation.status === 'Enviada al Cliente' && canGenerateSI && commercialOptions.some((option) => option.status === 'Ofrecida') ? <button onClick={() => { document.getElementById('commercial-options')?.focus(); document.getElementById('commercial-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">Elegir opción del cliente</button> :

@@ -1,6 +1,6 @@
 import type { ChangeEvent } from 'react'
 import { type CargoDimensionLine, validateCargoLines } from '@/src/lib/quotation-cargo'
-import { type CustomsCharge, validateCustomsQuotation } from '@/src/lib/customs-quotation'
+import { type CustomsCharge, collectCustomsQuotationIssues } from '@/src/lib/customs-quotation'
 import { getCargoStructure, usesOwnPricing } from '@/src/lib/quotation-products'
 
 export const createInitialQuotationForm = (validUntil: string) => ({
@@ -133,6 +133,7 @@ export type QuotationSubmitInput = {
   customsCharges: CustomsCharge[]
   miamiLclEstimated: number
   miamiAirEstimated: number
+  miamiCalculatorAvailable?: boolean
   containerCount: number
   cargoLines: CargoDimensionLine[]
 }
@@ -149,6 +150,7 @@ export function collectQuotationSubmitIssues({
   customsCharges,
   miamiLclEstimated,
   miamiAirEstimated,
+  miamiCalculatorAvailable = true,
   containerCount,
   cargoLines,
 }: QuotationSubmitInput): FormIssue[] {
@@ -172,15 +174,14 @@ export function collectQuotationSubmitIssues({
   }
 
   if (isCustomsFlow) {
-    const error = validateCustomsQuotation(customsCharges, formData, isDraftSave)
-    if (error) add('customs', error)
+    issues.push(...collectCustomsQuotationIssues(customsCharges, formData, isDraftSave))
   }
 
   if (!isDraftSave && formData.service_product === 'miami_lcl' && miamiLclEstimated <= 0) {
-    add('miami', 'Ingresa FT3 o libras para calcular la tarifa Miami LCL')
+    add(miamiCalculatorAvailable ? 'miami-ft3' : 'cargo', 'Ingresa FT3 o libras para calcular la tarifa Miami LCL')
   }
   if (!isDraftSave && formData.service_product === 'miami_air' && miamiAirEstimated <= 0) {
-    add('miami', 'Ingresa KG para calcular la tarifa Miami Aéreo')
+    add(miamiCalculatorAvailable ? 'miami-kg' : 'cargo', 'Ingresa KG para calcular la tarifa Miami Aéreo')
   }
 
   const sendsToPricing = !isDraftSave && !usesOwnPricing(formData.service_product)

@@ -28,7 +28,7 @@ export function QuotationConditionsSection({
   availableQuoteTypes: string[]
   requestTransportChange: (value: string) => void
   requestQuoteTypeChange: (value: string) => void
-  reqClass: (value: string) => string
+  reqClass: (field: string) => string
   todayString: string
 }) {
   return (
@@ -53,7 +53,7 @@ export function QuotationConditionsSection({
             <FormField label="Tipo de transporte" required>
               <select
                 data-field="tipo_transporte"
-                className={`${fieldClass} ${reqClass(formData.tipo_transporte)}`}
+                className={`${fieldClass} ${reqClass('tipo_transporte')}`}
                 value={formData.tipo_transporte}
                 onChange={(e) => requestTransportChange(e.target.value)}
                 disabled={Boolean(productTransportRule)}
@@ -68,7 +68,7 @@ export function QuotationConditionsSection({
             <FormField label="Modalidad" required>
               <select
                 data-field="quote_type"
-                className={`${fieldClass} ${reqClass(formData.quote_type)}`}
+                className={`${fieldClass} ${reqClass('quote_type')}`}
                 value={formData.quote_type}
                 onChange={(e) => requestQuoteTypeChange(e.target.value)}
                 disabled={
@@ -93,7 +93,7 @@ export function QuotationConditionsSection({
               name="incoterm"
               value={formData.incoterm}
               onChange={handleChange}
-              className={`${fieldClass} ${reqClass(formData.incoterm)}`}
+              className={`${fieldClass} ${reqClass('incoterm')}`}
             >
               <option value="">Seleccionar Incoterm</option>
               {INCOTERMS.map((incoterm) => (
@@ -110,7 +110,7 @@ export function QuotationConditionsSection({
             value={formData.valid_until}
             min={todayString}
             onChange={handleChange}
-            className={`${dateFieldClass} ${isCustomsFlow ? reqClass(formData.valid_until) : ''}`}
+            className={`${dateFieldClass} ${reqClass('valid_until')}`}
           />
         </FormField>
       </div>

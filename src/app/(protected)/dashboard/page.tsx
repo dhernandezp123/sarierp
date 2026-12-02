@@ -27,6 +27,7 @@ import {
   secondaryButtonClass as baseSecondaryButtonClass,
   fieldLabelClass,
 } from '@/src/lib/ui-classes'
+import { FormField } from '@/src/components/ui/form-field'
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog'
 import {
   filterUserTasks,
@@ -169,6 +170,14 @@ function getQuoteTotals(
     profit,
     gp,
   }
+}
+
+function tariffTiming(days: number) {
+  if (days < -1) return 'Venció hace ' + Math.abs(days) + ' días'
+  if (days === -1) return 'Venció ayer'
+  if (days === 0) return 'Vence hoy'
+  if (days === 1) return 'Vence mañana'
+  return 'Vence en ' + days + ' días'
 }
 
 function getStatusBadgeClass(status?: string | null) {
@@ -494,6 +503,15 @@ export default function DashboardPage() {
       (calendarDaysUntil(rate.valid_until) ?? Infinity) <= 7)
   ).sort((a, b) => (a.agent_quotes?.find((r) => r.is_selected)?.valid_until || '')
     .localeCompare(b.agent_quotes?.find((r) => r.is_selected)?.valid_until || ''))
+  const queues = isSales ? [followUp, expiringQuotes, pendingPricing]
+    : isPricing ? [pendingPricing, expiringQuotes, followUp] : [expiringQuotes, pendingPricing, followUp]
+  const priorityQuotes: QuotationRow[] = []
+  for (const queue of queues) {
+    for (const quote of queue) {
+      if (priorityQuotes.length === 3) break
+      if (!priorityQuotes.some(item => item.id === quote.id)) priorityQuotes.push(quote)
+    }
+  }
   const overdueTasks = tasks.filter((task) => task.status === 'Pendiente' &&
     task.due_date && (calendarDaysUntil(task.due_date) ?? 0) < 0)
   const attentionFilter = ['pricing', 'followup', 'expiring'].includes(detailFilter)
@@ -515,7 +533,7 @@ export default function DashboardPage() {
   }
   const quoteHref = (quote: QuotationRow) => canAccessPath(role, '/quotations/' + quote.id)
     ? '/quotations/' + quote.id : canAccessPath(role, '/pricing-comparison')
-      ? '/pricing-comparison?quoteId=' + quote.id : '/historico'
+      ? '/pricing-comparison?quoteId=' + quote.id : '/historico?search=' + encodeURIComponent(quote.quotation_number || getClientName(quote))
 
   if (!userLoading && !user) return null
 
@@ -539,26 +557,11 @@ export default function DashboardPage() {
     return (
       <div className="space-y-6">
         <Header
+          title="Resumen operativo"
           subtitle="Control de bookings, documentos y tareas operativas."
           actionLabel="Abrir Operaciones"
           onNewQuote={() => router.push('/operations/dashboard')}
         />
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm dark:border-slate-700/60 dark:bg-[#0b1220]">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-            Dashboard Operativo
-          </h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            El control operativo de bookings, ETAs, documentos y contenedores está
-            disponible en el módulo de Operaciones.
-          </p>
-          <button
-            type="button"
-            onClick={() => router.push('/operations/dashboard')}
-            className={`${primaryButtonClass} mt-5`}
-          >
-            Ir a Operaciones
-          </button>
-        </section>
         {tasksOwner !== userId ? <p role="status">Cargando tareas…</p> : tasksError ? (
           <Panel title="Tareas no disponibles"><button className={secondaryButtonClass} onClick={loadTasks}>Reintentar</button></Panel>
         ) : <TasksPanel
@@ -583,13 +586,15 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <Header
+        title={isPricing ? 'Mesa de pricing' : isSales ? 'Mi cartera comercial' : 'Resumen ejecutivo'}
         subtitle={
           isSales
             ? 'Resumen ejecutivo comercial de tus cotizaciones.'
             : isPricing ? 'Prioridades de pricing y vigencia de tarifas.' : 'Resumen ejecutivo comercial y gerencial.'
         }
-        actionLabel={canAccessPath(role, '/quotations/new') ? 'Nueva cotización' : 'Dashboard financiero'}
-        onNewQuote={() => router.push(canAccessPath(role, '/quotations/new') ? '/quotations/new' : '/financial-dashboard')}
+        resultsShortcut={role === 'Admin' && !dashboardError}
+        actionLabel={isPricing ? 'Revisar pendientes de pricing' : canAccessPath(role, '/quotations/new') ? 'Nueva cotización' : 'Dashboard financiero'}
+        onNewQuote={() => isPricing && !dashboardError ? showDetails('pricing') : router.push(isPricing ? '/pricing-comparison' : canAccessPath(role, '/quotations/new') ? '/quotations/new' : '/financial-dashboard')}
       />
 
       {dashboardError ? (
@@ -598,7 +603,37 @@ export default function DashboardPage() {
         </Panel>
       ) : <>
 
-      {/* Date range filter */}
+      <Panel title="Pendientes de todos los períodos" description="Expedientes para dar seguimiento hoy.">
+        {priorityQuotes.length ? <ul className="mb-4 divide-y divide-slate-200 dark:divide-slate-700">
+          {priorityQuotes.map(quote => {
+            const days = calendarDaysUntil(quote.agent_quotes?.find(rate => rate.is_selected)?.valid_until ?? null)
+            const reason = quote.status === 'Enviada al Cliente' ? 'En espera de respuesta' : quote.status
+            return <li key={quote.id}>
+              <Link href={quoteHref(quote)} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
+                <span className="min-w-0"><strong className="block break-words">{getClientName(quote)}</strong>
+                  {quote.quotation_number || 'Sin número'} · {reason}
+                  {days !== null && days <= 7 && <span className="block font-medium text-amber-700 dark:text-amber-300">Tarifa · {tariffTiming(days)}</span>}
+                </span><ArrowUpRight aria-hidden="true" size={16} className="shrink-0"/>
+              </Link>
+            </li>
+          })}
+        </ul> : <p className="mb-3 text-sm text-slate-500">Sin cotizaciones pendientes de seguimiento.</p>}
+        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+          {[
+            { label: 'Pendientes de pricing', count: pendingPricing.length, filter: 'pricing' },
+            { label: 'Pendientes de respuesta', count: followUp.length, filter: 'followup' },
+            { label: 'Tarifas vencidas o por vencer', count: expiringQuotes.length, filter: 'expiring' },
+          ].map((item) => <button key={item.filter} onClick={() => showDetails(item.filter)} className={secondaryButtonClass + ' !h-auto min-h-11 flex-wrap justify-between !gap-1 !px-2 py-2 text-left'}>
+            <span>{item.label}</span><strong className="text-xl">{item.count}</strong><ArrowUpRight className="h-4 w-4 shrink-0" />
+          </button>)}
+          <button onClick={() => { setTaskView('overdue'); setTab('tasks'); requestAnimationFrame(() => document.getElementById('dashboard-tasks')?.focus()) }} className={secondaryButtonClass + ' !h-auto min-h-11 flex-wrap justify-between !gap-1 !px-2 py-2 text-left'}>
+            <span>Tareas vencidas</span><strong className="text-xl">{tasksError || tasksOwner !== userId ? '—' : overdueTasks.length}</strong><Clock3 className="h-4 w-4 shrink-0" />
+          </button>
+        </div>
+      </Panel>
+
+      <section aria-labelledby="results-title" className="space-y-3">
+      <h2 id="results-title" className="text-lg font-semibold">Resultados comerciales</h2>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700/60 dark:bg-[#0b1220]">
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Período:</span>
         {([
@@ -621,12 +656,10 @@ export default function DashboardPage() {
             {label}
           </button>
         ))}
-        {activePreset === 'custom' && (
-          <span className="rounded-full border border-blue-600 bg-blue-600 px-3 py-1 text-xs font-semibold text-white dark:border-blue-400 dark:bg-blue-400 dark:text-slate-950">
-            Personalizado
-          </span>
-        )}
-        <span className="ml-2 text-xs text-slate-400">o personalizado:</span>
+        <button type="button" aria-pressed={activePreset === 'custom'} onClick={() => setActivePreset('custom')}
+          className="rounded-full border px-3 py-1 text-xs font-semibold aria-pressed:bg-blue-600 aria-pressed:text-white">Personalizado</button>
+        {activePreset === 'custom' && <div className="flex flex-wrap gap-2">
+        <FormField label="Desde">
         <input
           type="date"
           aria-label="Desde (fecha de creación)"
@@ -635,7 +668,8 @@ export default function DashboardPage() {
           onChange={(e) => { setDateFrom(e.target.value); setActivePreset('custom') }}
           className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
         />
-        <span className="text-xs text-slate-400">—</span>
+        </FormField>
+        <FormField label="Hasta">
         <input
           type="date"
           aria-label="Hasta (fecha de creación)"
@@ -644,6 +678,7 @@ export default function DashboardPage() {
           onChange={(e) => { setDateTo(e.target.value); setActivePreset('custom') }}
           className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
         />
+        </FormField></div>}
         <span className="ml-auto text-xs text-slate-400">
           {filteredQuotations.length} cotización{filteredQuotations.length !== 1 ? 'es' : ''} en período
         </span>
@@ -651,33 +686,17 @@ export default function DashboardPage() {
 
       {invalidPeriod && <p role="alert" className="text-sm text-red-600">La fecha inicial debe ser anterior o igual a la final.</p>}
 
-      <Panel title="Requiere atención" description="Pendientes de todos los períodos. Pricing y respuestas se ordenan por antigüedad de creación; las tarifas, por vencimiento.">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: 'Pendientes de pricing', count: pendingPricing.length, filter: 'pricing' },
-            { label: 'Pendientes de respuesta', count: followUp.length, filter: 'followup' },
-            { label: 'Tarifas vencidas o por vencer', count: expiringQuotes.length, filter: 'expiring' },
-          ].map((item) => <button key={item.filter} onClick={() => showDetails(item.filter)} className={secondaryButtonClass + ' flex items-center justify-between gap-3 text-left'}>
-            <span>{item.label}</span><strong className="text-xl">{item.count}</strong><ArrowUpRight className="h-4 w-4 shrink-0" />
-          </button>)}
-          <button onClick={() => { setTaskView('overdue'); setTab('tasks'); requestAnimationFrame(() => document.getElementById('dashboard-tasks')?.focus()) }} className={secondaryButtonClass + ' flex items-center justify-between gap-3 text-left'}>
-            <span>Tareas vencidas</span><strong className="text-xl">{tasksError || tasksOwner !== userId ? '—' : overdueTasks.length}</strong><Clock3 className="h-4 w-4 shrink-0" />
-          </button>
-        </div>
-        {pendingPricing[0] && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Pricing más antiguo: {pendingPricing[0].quotation_number || 'Sin número'} · creado el {formatDate(pendingPricing[0].created_at)}.</p>}
-      </Panel>
-
       <div className="space-y-3">
-        <p className="text-sm text-slate-500 dark:text-slate-400">Resultados actuales de cotizaciones creadas en el período. Los importes son cotizados; no representan facturación ni cobros.</p>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <p className="text-sm text-slate-500 dark:text-slate-400">{dateFrom && dateTo ? `Cotizaciones creadas del ${formatDate(dateFrom)} al ${formatDate(dateTo)}.` : dateFrom ? `Cotizaciones creadas desde el ${formatDate(dateFrom)}.` : dateTo ? `Cotizaciones creadas hasta el ${formatDate(dateTo)}.` : 'Cotizaciones de todos los períodos.'} Se usa su estado actual. Los importes son cotizados; no representan facturación ni cobros.</p>
+        <div className="grid gap-1 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           <MetricCard title="Venta cotizada ganada" value={formatCurrency(dashboard.metrics.wonSale)} icon={<CircleDollarSign className="h-5 w-5" />} onClick={() => showDetails('Ganada')}
             description={dashboard.previousMetrics ? commercialChange(dashboard.metrics.wonSale, dashboard.previousMetrics.wonSale) + ' vs. período anterior' : 'Cotizaciones en estado Ganada'} />
           <MetricCard title="Utilidad cotizada ganada" value={formatCurrency(dashboard.metrics.wonProfit)} icon={<BarChart3 className="h-5 w-5" />} onClick={() => showDetails('Ganada')}
             description={'Margen global: ' + formatPercent(dashboard.metrics.margin) + (dashboard.previousMetrics ? ' · ' + commercialChange(dashboard.metrics.wonProfit, dashboard.previousMetrics.wonProfit) + ' vs. anterior' : '')} />
           <MetricCard title="Tasa de cierre" value={formatPercent(dashboard.metrics.closeRate)} icon={<Target className="h-5 w-5" />} onClick={() => showDetails('closed')}
-            description={'Ganadas / (ganadas + perdidas)' + (dashboard.previousMetrics ? ' · ' + commercialChange(dashboard.metrics.closeRate, dashboard.previousMetrics.closeRate, true) + ' vs. anterior' : '')} />
-          <MetricCard title="Oportunidades abiertas" value={formatCurrency(dashboard.metrics.openSale)} icon={<ClipboardList className="h-5 w-5" />} onClick={() => showDetails('open')}
-            description={dashboard.previousMetrics ? commercialChange(dashboard.metrics.openSale, dashboard.previousMetrics.openSale) + ' vs. período anterior' : 'Pendientes de pricing, aprobadas y enviadas'} />
+            description={dashboard.metrics.won + ' ganadas de ' + (dashboard.metrics.won + dashboard.metrics.lost) + ' cerradas' + (dashboard.previousMetrics ? ' · ' + commercialChange(dashboard.metrics.closeRate, dashboard.previousMetrics.closeRate, true) + ' vs. anterior' : '')} />
+          <MetricCard title="Valor de oportunidades abiertas" value={formatCurrency(dashboard.metrics.openSale)} icon={<ClipboardList className="h-5 w-5" />} onClick={() => showDetails('open')}
+            description={dashboard.metrics.openCount + ' cotizaciones abiertas' + (dashboard.previousMetrics ? ' · ' + commercialChange(dashboard.metrics.openSale, dashboard.previousMetrics.openSale) + ' vs. anterior' : '')} />
         </div>
         {previousPeriod && <p className="text-xs text-slate-500 dark:text-slate-400">Comparación por fecha de creación: {formatDate(previousPeriod.from)} al {formatDate(previousPeriod.to)}, con igual número de días. Se usa el estado actual en ambos períodos.</p>}
         <div className="flex flex-wrap gap-2">
@@ -689,6 +708,8 @@ export default function DashboardPage() {
           ].map((item) => <button key={item.filter} onClick={() => showDetails(item.filter)} className={secondaryButtonClass}>{item.label}: <strong>{item.count}</strong></button>)}
         </div>
       </div>
+
+      </section>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="max-w-full overflow-x-auto dark:border-slate-700 dark:bg-slate-900">
@@ -729,23 +750,22 @@ export default function DashboardPage() {
 }
 
 function Header({
+  title,
   subtitle,
   onNewQuote,
   actionLabel = 'Nueva cotización',
+  resultsShortcut = false,
 }: {
+  title: string
   subtitle: string
   onNewQuote: () => void
   actionLabel?: string
+  resultsShortcut?: boolean
 }) {
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-300">
-          Dashboard Comercial
-        </p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-          Resumen Ejecutivo
-        </h1>
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{title}</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           {subtitle}
         </p>
@@ -755,6 +775,7 @@ function Header({
         <button type="button" onClick={onNewQuote} className={primaryButtonClass}>
           {actionLabel}
         </button>
+        {resultsShortcut && <a href="#results-title" className={secondaryButtonClass}>Ver resultados</a>}
         <Link href="/historico" className={secondaryButtonClass}>
           Histórico
         </Link>
@@ -767,11 +788,11 @@ function MetricCard({ title, value, icon, description, onClick }: {
   title: string; value: number | string; icon: React.ReactNode; description: string; onClick: () => void
 }) {
   return (
-    <button type="button" onClick={onClick} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-700/60 dark:bg-[#0b1220] dark:hover:border-blue-400">
-      <div className="flex items-start justify-between gap-3"><span className="text-sm text-slate-500 dark:text-slate-400">{title}</span><span className="text-blue-600 dark:text-blue-400">{icon}</span></div>
-      <p className="mt-3 break-words text-xl font-bold tabular-nums text-slate-900 dark:text-white 2xl:text-2xl">{value}</p>
-      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{description}</p>
-      <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400">Ver cotizaciones <ArrowUpRight className="h-3 w-3" /></span>
+    <button type="button" onClick={onClick} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left sm:block sm:rounded-2xl sm:p-5 shadow-sm transition hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-700/60 dark:bg-[#0b1220] dark:hover:border-blue-400">
+      <div className="flex items-start justify-between gap-3"><span className="text-sm text-slate-500 dark:text-slate-400">{title}</span><span className="hidden text-blue-600 sm:block dark:text-blue-400">{icon}</span></div>
+      <p className="break-words text-base sm:mt-3 sm:text-xl font-bold tabular-nums text-slate-900 dark:text-white 2xl:text-2xl">{value}</p>
+      <p className="col-span-2 text-xs text-slate-500 sm:mt-2 dark:text-slate-400">{description}</p>
+      <span className="mt-3 hidden items-center gap-1 text-xs sm:inline-flex font-semibold text-blue-600 dark:text-blue-400">Ver cotizaciones <ArrowUpRight className="h-3 w-3" /></span>
     </button>
   )
 }
@@ -832,9 +853,24 @@ function LatestQuotesTable({
   const pageSize = 10
   const pages = Math.max(1, Math.ceil(quotes.length / pageSize))
   const currentPage = Math.min(page, pages - 1)
+  const visibleQuotes = quotes.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
   return (
     <Panel title={title} description="Abre una cotización para consultar su detalle y continuar el seguimiento.">
-      <div className="overflow-x-auto">
+      <div className="md:hidden">
+        {visibleQuotes.length ? <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+          {visibleQuotes.map(quote => <li key={quote.id}>
+            <Link href={quoteHref(quote)} className="flex items-center justify-between gap-3 py-3 text-sm">
+              <span className="min-w-0">
+                <strong className="block break-words">{getClientName(quote)}</strong>
+                <span className="block">{quote.quotation_number || 'Sin número'}</span>
+                <span className={'mt-1 inline-block rounded-full px-2 py-0.5 text-xs ' + getStatusBadgeClass(quote.status)}>{quote.status || 'Sin estado'}</span>
+                {showExpiry && <span className="mt-1 block text-xs">Vigencia · {formatDate(quote.agent_quotes?.find(rate => rate.is_selected)?.valid_until)}</span>}
+              </span><span className="font-semibold text-blue-600 dark:text-blue-400">Ver</span>
+            </Link>
+          </li>)}
+        </ul> : <p className="py-4 text-sm text-slate-500">Sin cotizaciones para esta selección.</p>}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead className="text-left text-xs uppercase text-slate-500 dark:text-slate-400">
             <tr>
@@ -852,7 +888,7 @@ function LatestQuotesTable({
             {quotes.length === 0 ? (
               <EmptyTable colSpan={8} />
             ) : (
-              quotes.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((quote) => {
+              visibleQuotes.map((quote) => {
                 const totals = totalsByQuote[quote.id]
 
                 return (

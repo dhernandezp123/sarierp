@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import loadTs from './load-ts.mjs'
+import { mountPage } from './page-harness.mjs'
 
 const { isSidebarItemActive, sidebarGroupOrder } = loadTs('src/lib/sidebar-navigation.ts')
-const { quotationListHref, quotationTransitionHint } = loadTs('src/lib/quotation-detail-ux.ts')
+const { quotationListHref, quotationNavigation, quotationTransitionHint } = loadTs('src/lib/quotation-detail-ux.ts')
 const { canAccessPath } = loadTs('src/lib/permissions.ts')
 
 test('quotation details and editing select the list without also selecting activity or creation', () => {
@@ -53,4 +54,48 @@ test('option prerequisites explain existing blocked transitions while legacy quo
   assert.match(quotationTransitionHint('Ganada', [{ status: 'Ofrecida' }]), /elección/)
   assert.equal(quotationTransitionHint('Ganada', [{ status: 'Aceptada' }, { status: 'No seleccionada' }]), null)
   assert.equal(quotationTransitionHint('Perdida', [{ status: 'Ofrecida' }]), null)
+})
+
+test('editar y volver al detalle conserva el listado y sus filtros sin anidar returnTo', () => {
+  const site = 'https://forwarders.app'
+  for (const source of [
+    '/historico?status=Ganada&from=2026-09-01&to=2026-09-14&search=ACME+%26+Co&page=3&pageSize=50',
+    '/ventas?work=urgent&workSearch=Caf%C3%A9+%2B+mar',
+  ]) {
+    const detail = quotationNavigation('quote-7', source)
+    const editUrl = new URL(detail.editHref, site)
+    assert.equal(editUrl.pathname, '/quotations/quote-7/edit')
+    const edit = quotationNavigation('quote-7', editUrl.searchParams.get('returnTo'))
+    const detailUrl = new URL(edit.detailHref, site)
+    assert.equal(detailUrl.pathname, '/quotations/quote-7')
+    assert.equal(detailUrl.searchParams.get('returnTo'), source)
+    assert.equal(quotationNavigation('quote-7', detailUrl.searchParams.get('returnTo')).listHref, source)
+  }
+  for (const source of [null, 'https://example.org', '/dashboard']) {
+    assert.deepEqual(quotationNavigation('quote-7', source), {
+      listHref: '/historico', detailHref: '/quotations/quote-7', editHref: '/quotations/quote-7/edit',
+    })
+  }
+})
+
+test('Histórico muestra la última página disponible si al guardar desapareció la página de origen', async () => {
+  const rows = Array.from({length: 26}, (_, i) => ({
+    id: 'acme-' + i, quotation_number: 'ACME-' + i, status: 'Borrador', quote_type: 'FCL',
+  }))
+  const query = new URLSearchParams({ search: 'ACME', status: 'Borrador', page: '3', pageSize: '25' })
+  const app = mountPage('src/app/(protected)/historico/page.tsx', {
+    '../../../lib/supabase/client': { supabase: {} },
+    '@/src/lib/history-quotations': { loadHistoricalQuotations: async () => rows },
+    'next/navigation': { useRouter: () => ({ push() {} }), useSearchParams: () => query },
+  })
+  try {
+    await app.ready()
+    assert.equal(app.find(node => node.type === 'Pagination').props.page, 2)
+    const link = app.find(node => node.type === 'a' && node.props.href?.startsWith('/quotations/acme-25?'))
+    assert.ok(link)
+    const source = new URL(link.props.href, 'https://forwarders.app').searchParams.get('returnTo')
+    const result = new URL(source, 'https://forwarders.app')
+    assert.equal(result.searchParams.get('page'), '2')
+    assert.equal(result.searchParams.get('search'), 'ACME')
+  } finally { app.cleanup() }
 })

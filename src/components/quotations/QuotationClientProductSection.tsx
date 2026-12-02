@@ -26,7 +26,7 @@ export function QuotationClientProductSection({
   onClientChange: (clienteId: string) => void
   onServiceProductChange: (event: ChangeEvent<HTMLSelectElement>) => void
   serviceProductOptions: { value: string; label: string }[]
-  reqClass: (value: string) => string
+  reqClass: (field: string) => string
   /** Crear cliente sin salir de la cotización (opcional según el rol). */
   onCreateClient?: (name: string) => void
 }) {
@@ -45,7 +45,7 @@ export function QuotationClientProductSection({
               onChange={onClientChange}
               onCreateRequest={onCreateClient}
               placeholder="Seleccionar cliente"
-              className={`${fieldClass} ${reqClass(formData.cliente_id)}`}
+              className={`${fieldClass} ${reqClass('cliente_id')}`}
             />
           </div>
           {formData.cliente_id && <ClientProfilePreview key={formData.cliente_id} clientId={formData.cliente_id} />}
@@ -56,7 +56,7 @@ export function QuotationClientProductSection({
             name="trade_direction"
             value={formData.trade_direction}
             onChange={handleChange}
-            className={`${fieldClass} ${reqClass(formData.trade_direction)}`}
+            className={`${fieldClass} ${reqClass('trade_direction')}`}
           >
             <option value="">Seleccionar dirección</option>
             {tradeDirections.map((direction) => (
@@ -72,7 +72,7 @@ export function QuotationClientProductSection({
             name="service_product"
             value={formData.service_product}
             onChange={onServiceProductChange}
-            className={`${fieldClass} ${reqClass(formData.service_product)}`}
+            className={`${fieldClass} ${reqClass('service_product')}`}
           >
             <option value="">Seleccionar producto</option>
             {serviceProductOptions.map((product) => (

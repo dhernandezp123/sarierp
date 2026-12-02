@@ -2,6 +2,7 @@
 
 /** Barra fija con el resumen de la cotización y sus acciones. */
 export function QuotationActionBar({
+  issueCount,
   quotationSummary,
   isMiamiFlow,
   isCustomsFlow,
@@ -10,6 +11,7 @@ export function QuotationActionBar({
   handlePreviewMiamiPdf,
   handleSubmit,
 }: {
+  issueCount: number
   quotationSummary: string[]
   isMiamiFlow: boolean
   isCustomsFlow: boolean
@@ -28,9 +30,11 @@ export function QuotationActionBar({
         ) : (
           <p>Selecciona cliente y producto para comenzar.</p>
         )}
-        <p className="mt-0.5 text-slate-400 dark:text-slate-500">
+        {issueCount > 0 ? <a href="#quotation-validation" className="mt-0.5 inline-block font-medium text-red-700 underline underline-offset-2 dark:text-red-300">
+          Revisar {issueCount === 1 ? '1 dato pendiente' : issueCount + ' datos pendientes'}
+        </a> : <p className="mt-0.5 text-slate-400 dark:text-slate-500">
           El número de cotización se genera automáticamente al guardar.
-        </p>
+        </p>}
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2">

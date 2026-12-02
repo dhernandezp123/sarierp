@@ -4,7 +4,7 @@ import loadTs from './load-ts.mjs'
 
 const { defaultServiceProducts } = loadTs('src/lib/pricing-catalogs.ts')
 const { validatePricingCompleteness } = loadTs('src/lib/pricing-validation.ts')
-const { buildCustomsPricingItems, hydrateCustomsCharges, newCustomsCharges, validateCustomsQuotation, nextCustomsStatus } = loadTs('src/lib/customs-quotation.ts')
+const { buildCustomsPricingItems, collectCustomsQuotationIssues, hydrateCustomsCharges, newCustomsCharges, validateCustomsQuotation, nextCustomsStatus } = loadTs('src/lib/customs-quotation.ts')
 const { canTransitionForRole } = loadTs('src/lib/quotation-status.ts')
 const { ownCustomsZeroCostIds } = loadTs('src/lib/customs-quotation.ts')
 const { analyzeCosts } = loadTs('src/lib/cost-analysis.ts')
@@ -72,6 +72,19 @@ test('Ventas aprueba un borrador de aduanas; el ciclo de FCL y los roles de lect
   assert.equal(canTransitionForRole('Borrador', 'Pricing Aprobado', 'Ventas', 'other_origin_fcl'), false)
   assert.equal(canTransitionForRole('Borrador', 'Pricing Aprobado', 'Operaciones', 'customs_only'), false)
   assert.equal(canTransitionForRole('Borrador', 'Pendiente de Fijar Precios', 'Ventas', 'customs_only'), false)
+})
+
+test('el resumen de Aduanas identifica cada campo pendiente y respeta la acción de borrador', () => {
+  const missing = { commodity: '', puerto_destino: '', valid_until: '', delivery_address: '' }
+  const charges = [...newCustomsCharges(), { code: 'customs_delivery', description: '', cost: '-1', sale: '', taxable: true }]
+  const fields = (draft) => collectCustomsQuotationIssues(charges, missing, draft).map(issue => issue.field)
+  assert.deepEqual(fields(true), ['customs-1-description', 'customs-1-cost'])
+  assert.deepEqual(fields(false), [
+    'customs-1-description', 'customs-1-cost', 'commodity', 'puerto_destino', 'valid_until',
+    'customs-0-sale', 'delivery_address', 'customs-1-sale',
+  ])
+  charges[0].sale = '100'
+  assert.ok(!fields(false).includes('customs-0-sale'))
 })
 
 test('aduanas se cierra sin booking; entrega cotizada impide saltar de liberado al cierre', () => {

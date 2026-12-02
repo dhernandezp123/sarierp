@@ -1,4 +1,4 @@
-﻿import test from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mountPage} from './page-harness.mjs'
 import loadTs from './load-ts.mjs'
@@ -15,7 +15,7 @@ function fixture(initial=[]){
   '@/src/hooks/useClientRateAccess':{useClientRateAccess:()=>({hasIndividualAccess:false})},
   '@/src/components/clientes/ClientRateHistory':{ClientRateHistory:'ClientRateHistory'},
   '@/src/lib/pricing-catalogs':{defaultClientRateCatalog:catalog,fetchActiveClientRateCatalog:async()=>catalog},
-  'next/navigation':{useParams:()=>({id:'client'}),useRouter:()=>({push(){}}),usePathname:()=>'/clientes/client'},
+  'next/navigation':{useSearchParams:()=>new URLSearchParams(),useParams:()=>({id:'client'}),useRouter:()=>({push(){}}),usePathname:()=>'/clientes/client'},
   sonner:{toast:{success:m=>messages.push(m),error:m=>messages.push(m),info:m=>messages.push(m)}},
  })
  return{app,calls,messages,setFail:v=>{fail=v},rates:()=>rates,async ready(){await app.ready();app.button('Tarifas').props.onClick();app.render()},edit(n,value){app.find(e=>e.type==='input'&&e.props['aria-label']===`Tarifa Tarifa ${n}`).props.onChange({target:{value}});app.render()},async save(){await app.button('Guardar tarifas').props.onClick();await app.ready()}}

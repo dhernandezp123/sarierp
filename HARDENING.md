@@ -1,5 +1,29 @@
 # Sari Express ERP — Hardening y Trial
 
+### 02/12/2026 - UX-QUOTE-EDIT-RETURN-01 - Guardado explícito y retorno a la cartera
+
+- Estado: implementado localmente. Publicación, prueba con sesión autenticada y hash de commit pendientes.
+- Flujo: guardar un borrador vuelve al detalle después de la confirmación del servidor. Enviar a Pricing y aprobar Aduanas son acciones independientes según el producto y rol. La creación y la edición muestran los pendientes de la acción solicitada, actualizan los mensajes durante la corrección y permiten enfocar el campo. Los enlaces de edición y retorno conservan la búsqueda y los filtros admitidos por Histórico o Ventas. Histórico ajusta la paginación si al guardar desaparece la última coincidencia de la página.
+- Páginas: `src/app/(protected)/quotations/new/page.tsx`, `src/app/(protected)/quotations/[id]/page.tsx`, `src/app/(protected)/quotations/[id]/edit/page.tsx` y `src/app/(protected)/historico/page.tsx`.
+- Componentes en `src/components/quotations/`: `QuotationValidationSummary.tsx`, `QuotationActionBar.tsx`, `QuotationClientProductSection.tsx`, `QuotationConditionsSection.tsx`, `QuotationCargoSection.tsx`, `CustomsQuotationSection.tsx` y `MiamiQuotationSection.tsx`. Helpers en `src/lib/`: `quotation-form.ts`, `customs-quotation.ts` y `quotation-detail-ux.ts`. SQL: ninguno.
+- Pruebas en `tests/`: `quotation-editor-actions.test.mjs`, `quotation-navigation.test.mjs`, `quotation-form.test.mjs`, `quotation-inline-client.test.mjs`, `miami-insurance-create.test.mjs` y `customs-quotation.test.mjs`.
+- Validaciones: 758/758 pruebas, TypeScript, estándar de campos de Finanzas, build/postbuild y diff --check aprobados. ESLint CI registró cero regresiones frente a la línea base.
+- Navegador: Chrome con formularios reales, datos ficticios y persistencia simulada. A 390 y 1440 px se comprobó el resumen de creación, el foco en cliente, la corrección del campo de mercancía en edición y el ancho de las vistas. Se verificó guardar borrador en móvil y enviar a Pricing en escritorio, con retorno al detalle conservando la página de Histórico.
+
+### 02/12/2026 - UX-DASHBOARD-PRIORIDADES-01 - Seguimiento diario y resultados comerciales
+
+- Estado: implementado y probado localmente. Publicación, revisión visual autenticada en escritorio y móvil y hash de commit pendientes.
+- Cambio: hasta tres expedientes distintos de todos los períodos con acceso según permisos. Ventas prioriza respuestas y Pricing prioriza cotizaciones pendientes de precio. Operaciones dispone de un único acceso a su tablero. Admin tiene acceso directo a resultados. El selector de fechas acompaña a las métricas, los conteos explican los importes y la tasa de cierre, y el listado móvil destaca cliente, referencia y estado.
+- Archivos: `src/app/(protected)/dashboard/page.tsx`, `src/lib/commercial-dashboard.ts`, `tests/commercial-dashboard.test.mjs` y este registro. SQL: ninguno.
+- Validaciones: 749/749 pruebas aprobadas, incluidas prioridades por rol, expedientes sin duplicados y pendientes independientes del período. TypeScript, ESLint enfocado, lint CI, control de Finanzas, compilación de producción y postbuild aprobados.
+
+### 02/12/2026 - UX-CLIENT-ACTIVITY-09 - Seguimiento comercial desde la cartera
+
+- Estado: implementado en el repositorio. Pendientes de publicación y UAT autenticada en escritorio y móvil. Hash de commit pendiente.
+- Cambio: días y base de inactividad junto al cliente, último evento comercial y fechas desglosables. Búsqueda visible y filtros plegables en móvil. El enlace a la ficha respeta el permiso de clientes y permite retomar búsqueda, filtros, página y fila. Actualizar conserva la última consulta completa si falla la red; la exportación vuelve a estar disponible después de una consulta correcta.
+- Archivos: `src/app/(protected)/clientes/activity/page.tsx`, `src/app/(protected)/clientes/[id]/page.tsx`, `src/lib/client-activity-report.ts`, `tests/client-activity-report.test.mjs`, `tests/client-rate-access-history.test.mjs`, `tests/client-rate-sparse-save.test.mjs`, `tests/miami-rate-destination.test.mjs` y este registro. SQL: ninguno.
+- Validación: pruebas locales de navegación, filtros, recuperación de red, fechas empatadas, histórico previo al registro y exportación del conjunto filtrado. 748/748 pruebas, TypeScript, build/postbuild, control de Finanzas y diff --check aprobados. ESLint CI registró cero regresiones frente a la línea base. Pendiente comprobación visual en navegador con sesión real.
+
 ### 23/11/2026 - FLOW-BL-SOURCE-01 - Ceros no informados en fuentes de carga del MBL
 
 - Estado: aplicado y publicado en Production el 23/11/2026. UAT autenticada de Validar MBL pendiente del reintento del usuario; Demo/Trial sin cambios.

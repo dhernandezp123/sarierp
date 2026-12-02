@@ -34,7 +34,8 @@ test('carga completa paginada conserva cartera autorizada y rechaza errores, cam
  await assert.rejects(lib.loadClientActivity(async()=>{current=false;return {data:{rows:[],total:0,thresholds:[]},error:null}},()=>current),/cancelada/)
 })
 
-function workspace(api){return mountPage('src/app/(protected)/clientes/activity/page.tsx',{
+function workspace(api,query=""){return mountPage('src/app/(protected)/clientes/activity/page.tsx',{
+ 'next/navigation':{useSearchParams:()=>new URLSearchParams(query)},
  '@/src/lib/supabase/client':{supabase:api},
  '@/src/components/invoicing/FinancialReportExport':{FinancialReportExport:'Export'},
  '@/src/components/invoicing/FinanceWorkspace':{FinancePageHeader:({actions})=>actions},
@@ -53,8 +54,14 @@ test('pantalla exporta todo el filtro más allá de la página visible, reinicia
   assert.equal(app.find(n=>n.type==='Export').props.data.rows.length,6)
   assert.match(app.find(n=>n.type==='Export').props.data.filters.join('\n'),/Cliente 12/)
   app.find(n=>n.props?.['aria-label']==='Restablecer filtros').props.onClick();app.render();assert.equal(app.find(n=>n.type==='Export').props.data.rows.length,125)
+  app.find(n=>n.type==='Pagination').props.onPageChange(3);app.render()
+  const link=app.find(n=>n.props?.href?.includes('?desde=actividad'))
+  assert.match(link.props.href,/page=3/)
   fail=true;app.find(n=>n.props?.['aria-label']==='Actualizar').props.onClick();app.render();assert.equal(app.find(n=>n.type==='Export'),undefined)
   await app.tick();app.render();assert.match(app.text(),/No se pudo consultar/)
+  assert.equal(app.find(n=>n.type==='Pagination').props.page,3)
+  assert.match(app.text(),/última consulta/)
+  assert.equal(app.find(n=>n.type==='Export'),undefined)
   fail=false;app.button('Reintentar').props.onClick();app.render();await app.tick();app.render();assert.equal(app.find(n=>n.type==='Export').props.data.rows.length,125)
  }finally{app.cleanup()}
 })
@@ -78,4 +85,32 @@ test('PDF real pagina y contiene la última fila del resultado completo',async()
  const streams=[...buffer.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map(([,stream])=>{try{return inflateSync(Buffer.from(stream,'latin1')).toString('latin1')}catch{return ''}}).join('\n')
  const text=[...streams.matchAll(/<([a-f0-9]+)>/gi)].map(([,hex])=>Buffer.from(hex,'hex').toString('latin1')).join('')
  assert.match(text,/ACTIVITY100/);assert.match(text,/A.Z/)
+})
+
+test('la última actividad y el origen del contador reflejan las fechas de la RPC',()=>{
+ const summary=extra=>lib.summarizeClientActivity(row('a',extra))
+ assert.equal(summary({last_operation:'2026-11-01'}).label,'Aún sin actividad')
+ assert.equal(summary({}).base,'desde el registro')
+ assert.equal(summary({created_date:null}).date,null)
+ assert.equal(summary({last_quotation:'2026-10-20'}).base,'desde la cotización')
+ assert.equal(summary({last_movement:'2026-10-22',last_quotation:'2026-10-20'}).label,'Movimiento efectivo')
+ assert.equal(summary({last_movement:'2026-10-22',last_quotation:'2026-10-22'}).label,'Cotización y movimiento')
+ assert.equal(summary({last_movement:'2026-09-30'}).base,'desde el registro')
+})
+
+test('volver a la cartera recupera controles, página y foco de la fila',async()=>{
+ const rows=Array.from({length:80},(_,i)=>row(String(i)))
+ const app=workspace({rpc:async()=>({data:{rows,total:80,thresholds:[30]}})},'search=Cliente&order=name_asc&size=50&page=2&filters=1&client=55')
+ const events=[]
+ const original=globalThis.document
+ globalThis.document={getElementById:id=>({focus:()=>events.push(id),closest:()=>null,scrollIntoView:()=>events.push('visible')})}
+ try {
+  await app.ready()
+  assert.equal(app.find(n=>n.type==='Pagination').props.page,2)
+  assert.equal(app.find(n=>n.type==='Pagination').props.pageSize,50)
+  assert.equal(app.find(n=>n.props?.type==='search').props.value,'Cliente')
+  assert.equal(app.find(n=>n.props?.['aria-controls']==='activity-filters').props['aria-expanded'],true)
+  assert.ok(app.find(n=>n.props?.id==='client-55'))
+  assert.deepEqual(events,['client-55','visible'])
+ }finally{app.cleanup();if(original===undefined)delete globalThis.document;else globalThis.document=original}
 })

@@ -2,6 +2,17 @@ import {formatDate} from './format'
 import type {ReportPdfData} from '@/src/components/pdf/report-pdf'
 
 export type ClientActivityRow={id:string;name:string;created_date:string|null;last_quotation:string|null;last_operation:string|null;last_movement:string|null;inactivity_days:number|null}
+export function summarizeClientActivity(row: ClientActivityRow) {
+  const { last_quotation: quote, last_movement: movement, created_date: registered } = row
+  const date = quote && (!movement || quote > movement) ? quote : movement
+  if (!date) return { label: 'Aún sin actividad', date: null, base: 'desde el registro' }
+  const sameDay = quote === movement
+  const label = sameDay ? 'Cotización y movimiento' : date === quote ? 'Cotización' : 'Movimiento efectivo'
+  // The RPC includes registration in the greatest date, even for imported history.
+  const base = registered && registered > date ? 'desde el registro'
+    : sameDay ? 'desde la última actividad' : date === quote ? 'desde la cotización' : 'desde el movimiento'
+  return { label, date, base }
+}
 export const activityOrders={inactive_desc:'Mayor inactividad',inactive_asc:'Menor inactividad',name_asc:'Nombre: A–Z',name_desc:'Nombre: Z–A'} as const
 export const activityRanges={all:'Todos',recent:'0–29 días',month:'30–59 días',two_months:'60–89 días',quarter:'90–179 días',half_year:'180–364 días',year:'365 días o más',unknown:'Sin fecha base'} as const
 export const activityKinds={all:'Todos',no_quotes:'Sin cotizaciones',no_movement:'Sin movimiento efectivo',with_movement:'Con movimiento efectivo'} as const

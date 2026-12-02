@@ -2,7 +2,6 @@
 
 import {
   type CargoDimensionLine,
-  type CargoValidationMode,
   calculateLineCbm,
   calculateLineFt3,
   createEmptyCargoLine,
@@ -47,6 +46,7 @@ import { MiamiQuotationSection } from '@/src/components/quotations/MiamiQuotatio
 import { CustomsQuotationSection } from '@/src/components/quotations/CustomsQuotationSection'
 import { DuplicateCargoNotice, type DuplicateCargoNoticeData } from '@/src/components/quotations/DuplicateCargoNotice'
 import { QuotationActionBar } from '@/src/components/quotations/QuotationActionBar'
+import { focusQuotationField, QuotationValidationSummary } from '@/src/components/quotations/QuotationValidationSummary'
 import { QuotationCargoSection } from '@/src/components/quotations/QuotationCargoSection'
 import { QuotationClientProductSection } from '@/src/components/quotations/QuotationClientProductSection'
 import NewClientDialog, { type ClientDraft, type CreatedClient } from '@/src/components/clientes/NewClientDialog'
@@ -125,21 +125,13 @@ export default function NewQuotationPage() {
   // Carga de la cotización origen que no encaja en la estructura del producto actual.
   const [duplicateCargoNotice, setDuplicateCargoNotice] =
     useState<DuplicateCargoNoticeData | null>(null)
-  const [cargoValidationMode, setCargoValidationMode] =
-    useState<CargoValidationMode | null>(null)
   const [reactivationReason, setReactivationReason] = useState('')
   const initialFormData = createInitialQuotationForm(defaultValidUntil)
 
   const [formData, setFormData] = useState(initialFormData)
-  const [submitted, setSubmitted] = useState(false)
+  const [attemptedStatus, setAttemptedStatus] = useState<string | null>(null)
   const [serviceProductOptions, setServiceProductOptions] =
     useState(serviceProducts)
-
-  // Returns red border class if field is required, form was submitted, and value is empty
-  const reqClass = (value: string) =>
-    submitted && !value
-      ? 'border-red-400 dark:border-red-500 ring-1 ring-red-300 dark:ring-red-700'
-      : ''
 
   useEffect(() => {
     fetchClientes()
@@ -717,24 +709,7 @@ export default function NewQuotationPage() {
     setContainerResetPending(null)
   }
 
-  const focusFormIssue = (field: string) => {
-    const target =
-      document.querySelector<HTMLElement>(`[data-field="${field}"]`) ||
-      document.querySelector<HTMLElement>(`[name="${field}"]`)
-    if (!target) return
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    const control = target.matches('input, select, textarea, button')
-      ? target
-      : target.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled]), textarea, button')
-    control?.focus({ preventScroll: true })
-  }
-
-  const handleSubmit = async (status: string) => {
-    setSubmitted(true)
-    if (!isMiamiFlow && requiresCargoLines) {
-      setCargoValidationMode(status === 'Borrador' ? 'draft' : 'pricing')
-    }
-
+  const issuesForAction = (status: string) => {
     const issues = collectQuotationSubmitIssues({
       status,
       formData,
@@ -745,19 +720,27 @@ export default function NewQuotationPage() {
       customsCharges,
       miamiLclEstimated: miami.lclEstimated,
       miamiAirEstimated: miami.airEstimated,
+      miamiCalculatorAvailable: miami.canUseMiamiCalculator,
       containerCount: containerLines.length,
       cargoLines,
     })
+    if (whatsappSource && !whatsappOwner?.id) {
+      issues.push({ field: 'whatsapp_seller', message: 'Elige el vendedor a cuyo nombre quedará la cotización' })
+    }
+    if (isMiamiFlow && formData.cliente_id && !miami.canUseMiamiCalculator) {
+      issues.push({ field: 'miami_rate_destination', message: miami.ratesError || `Revisa las tarifas de ${miami.miamiRateDestination} antes de guardar.` })
+    }
+    if (isMiamiFlow && status !== 'Borrador' && insurancePreview.error) {
+      issues.push({ field: 'commercial_value', message: insurancePreview.error })
+    }
+    return issues
+  }
+
+  const handleSubmit = async (status: string) => {
+    setAttemptedStatus(status)
+    const issues = issuesForAction(status)
     if (issues.length > 0) {
-      toast.error(
-        issues.length === 1
-          ? issues[0].message
-          : `Faltan ${issues.length} datos para ${status === 'Borrador' ? 'guardar el borrador' : 'continuar'}`,
-        issues.length === 1
-          ? undefined
-          : { description: issues.map((issue) => issue.message).join(' · ') }
-      )
-      focusFormIssue(issues[0].field)
+      focusQuotationField(issues[0].field)
       return
     }
 
@@ -776,10 +759,6 @@ export default function NewQuotationPage() {
     try {
       setLoading(true)
 
-      if (miami.isMiamiFlow && !miami.canUseMiamiCalculator) {
-        toast.error(miami.ratesError || `Configura las tarifas de ${miami.miamiRateDestination} antes de guardar.`)
-        return
-      }
       const quotationId = crypto.randomUUID()
       const automaticPricing = isCustomsFlow
         ? { items: buildCustomsPricingItems(quotationId, customsCharges, miami.taxRatePercent, companyBranding?.trade_name || 'Sari Express', profile?.id), error: null, insurance: null }
@@ -902,11 +881,6 @@ export default function NewQuotationPage() {
 
       const autoItems = automaticPricing.items
 
-      if (whatsappSource && !whatsappOwner?.id) {
-        toast.error('Elige el vendedor a cuyo nombre quedará la cotización')
-        focusFormIssue('whatsapp_seller')
-        return
-      }
       const creationLines = { quotation: quotationPayload, containers: containerRows, cargo: cargoRows, pricing: autoItems }
       const quotation = whatsappSource
         ? await convertWhatsappRequest(supabase, whatsappSource.request.id, {
@@ -1056,8 +1030,8 @@ export default function NewQuotationPage() {
 
   const requiresContainerLines = getCargoStructure(formData.quote_type) === 'containers'
   const requiresCargoLines = getCargoStructure(formData.quote_type) === 'loose'
-  const cargoLineIssues = cargoValidationMode
-    ? validateCargoLines(cargoLines, cargoValidationMode).issuesByLine
+  const cargoLineIssues = attemptedStatus && requiresCargoLines
+    ? validateCargoLines(cargoLines, attemptedStatus === 'Borrador' ? 'draft' : 'pricing').issuesByLine
     : {}
 
 
@@ -1131,6 +1105,9 @@ export default function NewQuotationPage() {
     createdBy: profile?.id,
   })
   const insurancePreview = buildMiamiCreationPricing('preview')
+  const activeIssues = attemptedStatus ? issuesForAction(attemptedStatus) : []
+  const reqClass = (field: string) => activeIssues.some(issue => issue.field === field)
+    ? 'border-red-400 dark:border-red-500 ring-1 ring-red-300 dark:ring-red-700' : ''
 
   const buildPreviewCargoLines = () => {
     return cargoLines
@@ -1284,6 +1261,8 @@ export default function NewQuotationPage() {
           </p>
         </div>
 
+        <QuotationValidationSummary issues={activeIssues} action={attemptedStatus === 'Borrador' ? 'guardar el borrador' : isMiamiFlow || isCustomsFlow ? 'crear la cotización aprobada' : 'enviar a Pricing'} />
+
         {whatsappSource && (
           <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
             {whatsappOwner?.fixed
@@ -1293,7 +1272,7 @@ export default function NewQuotationPage() {
             {!whatsappOwner?.fixed && (
               <label className="mt-3 block font-normal">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide">Vendedor <span className="text-red-500">*</span></span>
-                <select data-field="whatsapp_seller" className={`${fieldClass} ${submitted && !whatsappSellerChoice ? 'border-red-400' : ''}`}
+                <select data-field="whatsapp_seller" className={`${fieldClass} ${reqClass('whatsapp_seller')}`}
                   value={whatsappSellerChoice} onChange={(event) => setWhatsappSellerChoice(event.target.value)}>
                   <option value="">Selecciona un vendedor Admin o Ventas</option>
                   {whatsappSource.sellers.map((seller) => <option key={seller.id} value={seller.id}>{seller.name}</option>)}
@@ -1440,6 +1419,7 @@ export default function NewQuotationPage() {
         )}
 
           <QuotationActionBar
+            issueCount={activeIssues.length}
             quotationSummary={quotationSummary}
             isMiamiFlow={isMiamiFlow}
             isCustomsFlow={isCustomsFlow}
