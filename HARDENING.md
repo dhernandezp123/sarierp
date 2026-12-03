@@ -15636,7 +15636,7 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - UX-DTHC-CATALOG-01 - UX del catálogo DTHC por naviera
 
-- Estado: implementado y validado localmente; sin commit ni despliegue. Depende de
+- Estado: implementado y validado localmente; publicado en Production. Depende de
   FLOW-081 (misma migración y RPC; este cambio no toca SQL ni RLS).
 - Cambio: la tarjeta se movió después de «Tipos de contenedor» y adopta el patrón
   de la página (encabezado con etiqueta, métricas Vigentes/Por vencer/Sin
@@ -15664,11 +15664,13 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   No se verificó visualmente en navegador autenticado ni en 390/768 px.
 - Pendiente: revisión visual en Trial con datos reales (incluido modo oscuro y
   móvil) junto con el UAT de FLOW-081.
-- Commit: pendiente.
+- Commit: cb0b0a2fd (push directo a `main`). Release: deployment Production
+  8267259530 success el 03/12/2026; smoke sin sesión: `/` y `/login` 200,
+  `/catalogs` 307 a login. Sin SQL (la migración DTHC ya estaba en Production).
 
 ### 03/12/2026 - UX-CATALOGS-01 - Catálogos: altas sin sobrescritura, accesibilidad y edición de países/puertos
 
-- Estado: implementado y validado localmente; sin commit ni despliegue. Sin SQL.
+- Estado: implementado y validado localmente; publicado en Production. Sin SQL.
 - Integridad (corregido): Navieras, Productos/servicios y Cargos por cliente
   guardaban con `upsert` sobre la llave `(tenant_id, code|value)`; un alta con
   código existente reemplazaba en silencio el registro anterior y mostraba
@@ -15710,11 +15712,13 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   registro original no es recuperable desde la aplicación.
 - Pendiente: revisión visual en Trial y Fase C (separar secciones en
   componentes de `src/components/catalogs/`).
-- Commit: pendiente.
+- Commit: cb0b0a2fd (push directo a `main`). Release: deployment Production
+  8267259530 success el 03/12/2026; smoke sin sesión: `/` y `/login` 200,
+  `/catalogs` 307 a login. Sin SQL (la migración DTHC ya estaba en Production).
 
 ### 03/12/2026 - UX-CATALOGS-02 - Catálogos: separación por componentes (Fase C)
 
-- Estado: implementado y validado localmente; sin commit ni despliegue. Sin SQL.
+- Estado: implementado y validado localmente; publicado en Production. Sin SQL.
   Refactor sin cambios funcionales respecto a UX-CATALOGS-01.
 - Cambio: `catalogs/page.tsx` pasó de ~1,300 a 120 líneas y solo carga los datos
   compartidos (DTHC usa navieras, contenedores y puertos; Puertos usa países).
@@ -15732,4 +15736,6 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   `npm run build` OK (`/catalogs` compilada).
 - Riesgos/límites: no verificado visualmente en navegador autenticado; mismo
   pendiente de revisión en Trial que UX-CATALOGS-01 y UX-DTHC-CATALOG-01.
-- Commit: pendiente.
+- Commit: cb0b0a2fd (push directo a `main`). Release: deployment Production
+  8267259530 success el 03/12/2026; smoke sin sesión: `/` y `/login` 200,
+  `/catalogs` 307 a login. Sin SQL (la migración DTHC ya estaba en Production).
