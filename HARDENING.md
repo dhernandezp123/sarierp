@@ -15891,3 +15891,57 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   caso con demora en el registro de auditoría (motivo/actividad) de A; doble clic;
   selección desde Tabla y Cards con simulación; recálculo Miami.
 - Commit: pendiente.
+
+### 03/12/2026 - FLOW-083 - Guardado atómico de tarifas de agente (RPC save_agent_quote)
+
+- Estado: implementado y validado en stack local con rollback, en rama
+  `feat/atomic-agent-quote-save` (apilada sobre `fix/pricing-comparison-flow-082`).
+  Sin aplicar en Production ni desplegar. Requiere release SQL coordinado.
+- Problema: guardar una tarifa desde el comparativo eran varias operaciones del
+  navegador (insertar/actualizar tarifa, actualizar cotización si estaba
+  seleccionada, reemplazar desglose por contenedor, registrar motivo y
+  actividad). Un fallo intermedio dejaba una tarifa sin desglose o con datos de
+  cotización desalineados, o un motivo registrado sin cambio.
+- Cambio: RPC `save_agent_quote(p_quotation_id, p_agent_quote_id, p_quote,
+  p_container_rates, p_reason, p_change_type)` en una sola transacción: bloquea
+  la cotización, exige Admin/Pricing activo, misma empresa y estado «Pendiente de
+  Fijar Precios»; valida agente (existente en la empresa), flete > 0, montos no
+  negativos, MBL entero ≥ 1, moneda; desglose con costo > 0 por tipo, contenedor
+  de la misma cotización y total igual al flete (±0.01; el total por línea se
+  calcula en la base). Editar la tarifa seleccionada exige motivo y actualiza
+  vigencia/naviera/tránsito/transbordo de la cotización. Registra
+  `quotation_change_logs` (si hay motivo) y `activity_logs` con flete anterior y
+  nuevo. Nunca cambia `is_selected`. Transición: ninguna; el flujo anterior tenía
+  una transición inalcanzable porque escribir tarifas ya exigía ese estado
+  (frontend y guards `agent_quotes_write_*`). Se eliminó del frontend.
+- Seguridad (hallazgo previo, corregido): `replace_agent_quote_container_rates`
+  es `security definer` y solo exigía `can_select_quotation`; un usuario que
+  solo puede consultar la cotización (p. ej. Ventas creador) podía reemplazar el
+  desglose de una tarifa, incluso con pricing aprobado, saltando los guards RLS.
+  Ahora exige `can_write_agent_quote`. Confirmado con prueba de mutación: sin la
+  corrección, Ventas reemplaza el desglose con éxito.
+- Frontend: `saveAgentQuote` usa una sola llamada a `save_agent_quote`; se
+  quitaron el reemplazo de desglose, la actualización directa de la cotización,
+  la transición inalcanzable y el registro de motivo/actividad del navegador.
+- Archivos: `supabase/migrations/20261203160000_atomic_agent_quote_save.sql`,
+  `supabase/tests/atomic_agent_quote_save.sql`, `scripts/validate-audit-sql.mjs`,
+  `src/app/(protected)/pricing-comparison/page.tsx`, `HARDENING.md`.
+- Validaciones: migración + suite nueva en `sarierp_gerencia20261104` dentro de
+  transacción con rollback: alta con desglose, 10 rechazos sin filas residuales,
+  edición de seleccionada con motivo (cotización, historial y actividad), fallo
+  forzado en el desglose revierte tarifa, desglose, cotización y motivo; Ventas,
+  otra empresa, cotización aprobada y anon rechazados. Sin persistencia
+  posterior verificada. Con la migración también pasan
+  `agent_quote_internal_notes.sql`, `fcl_initial_agent_selection.sql` y
+  `aud01_pricing_write_permissions.sql`. `phase3_commercial_tenant_isolation.sql`
+  falla igual sin la migración («Usa la acción de transición…»; no está en el
+  runner): preexistente, fuera de alcance. `npx tsc --noEmit` OK; `lint:ci` 0
+  regresiones; `npm test` 769/769; `check:finance-ui` OK; `npm run build` OK.
+- Pendiente: (1) release SQL según el flujo de Production: paquete con guardas,
+  ensayo en stack aislado, respaldo cifrado previo, aplicación y postflight;
+  publicar SQL antes que el frontend (el frontend llama la RPC nueva). (2) UAT
+  autenticado: alta FCL multicontenedor, edición de tarifa seleccionada con
+  motivo, error forzado sin residuos visibles, aéreo consolidado sin desglose.
+  (3) Otras acciones del comparativo siguen registrando el motivo por separado y
+  el recálculo Miami LCL no es atómico (FLOW-082).
+- Commit: pendiente.

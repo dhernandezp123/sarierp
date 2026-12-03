@@ -1103,7 +1103,6 @@ function PricingComparisonContent() {
 
     if (!ensureAgentQuoteCanBeModified()) return
 
-    const oldStatus = selectedQuote.status || 'Borrador'
     if (!isValidMblQuantity(agentForm.mbl_quantity)) {
       toast.error('La cantidad de MBL debe ser un número entero mayor o igual a 1.')
       return
@@ -1125,22 +1124,14 @@ function PricingComparisonContent() {
       toast.error(draftErrors[0], { description: draftErrors.slice(1).join(' ') || undefined })
       return
     }
-    const nextStatus = 'Pendiente de Fijar Precios'
-
-    if (oldStatus !== nextStatus && !canTransition(oldStatus, nextStatus)) {
-      toast.error(`Transicion no permitida: ${oldStatus} a ${nextStatus}`)
-      return
-    }
-
+    // Sin transición: ensureAgentQuoteCanBeModified exige «Pendiente de Fijar
+    // Precios» y save_agent_quote lo vuelve a validar en la base.
     const editingAgentQuote = editingAgentQuoteId
       ? agentQuotes.find((quote) => quote.id === editingAgentQuoteId)
       : null
     const isEditingSelectedAgentQuote = editingAgentQuote
       ? isSelectedQuote(editingAgentQuote)
       : false
-    const previousFinalCost = editingAgentQuote
-      ? getAgentQuoteFinalCost(editingAgentQuote)
-      : null
     const shouldClearFclCostOverrides =
       normalizeText(selectedQuote.quote_type) === 'fcl' &&
       Boolean(editingAgentQuote) &&
@@ -1157,14 +1148,12 @@ function PricingComparisonContent() {
         : 'Agregar tarifa de agente'
     const reason = await requestChangeReason(
       agentQuoteChangeType,
-      isEditingSelectedAgentQuote || (oldStatus !== nextStatus && oldStatus !== 'Borrador')
+      isEditingSelectedAgentQuote
         ? {
             force: true,
-            title: isEditingSelectedAgentQuote ? 'Editar tarifa seleccionada' : 'Solicitar nuevo pricing',
+            title: 'Editar tarifa seleccionada',
             description:
-              isEditingSelectedAgentQuote
-                ? 'Esta tarifa ya está seleccionada para pricing. Debes registrar el motivo de la edición para mantener trazabilidad.'
-                : 'La cotización volverá a Pendiente de Fijar Precios. Registra el motivo para mantener trazabilidad.',
+              'Esta tarifa ya está seleccionada para pricing. Debes registrar el motivo de la edición para mantener trazabilidad.',
           }
         : undefined
     )
@@ -1221,85 +1210,45 @@ function PricingComparisonContent() {
         ratePerKg !== null ? airWeights.chargeableWeightKg : null,
     }
 
-    const { data: savedAgentQuote, error } = editingAgentQuoteId
-      ? await supabase
-          .from('agent_quotes')
-          .update(agentQuotePayload)
-          .eq('id', editingAgentQuoteId)
-          .select()
-          .single()
-      : await supabase
-          .from('agent_quotes')
-          .insert({
-            quotation_id: selectedQuote.id,
-            ...agentQuotePayload,
-            is_selected: false,
+    // Una sola transacción (FLOW-083): tarifa, desglose por contenedor, datos de
+    // la cotización si la tarifa está seleccionada, motivo y actividad. Si algo
+    // falla no queda nada a medias.
+    const containerRatesPayload =
+      !isAirConsolidatedQuote() && quotationContainers.length > 0
+        ? quotationContainers.map((container) => {
+            const line = containerRateLines.find(
+              (rateLine) => rateLine.quotation_container_id === container.id
+            )
+            return {
+              quotation_container_id: container.id,
+              container_type_name: container.container_type_name,
+              quantity: Number(container.quantity || 0),
+              ocean_freight: Number(line?.ocean_freight || 0),
+            }
           })
-          .select()
-          .single()
+        : null
 
-    if (error) {
-      toast.error(error.message)
+    const { data: savedAgentQuote, error } = await supabase.rpc('save_agent_quote', {
+      p_quotation_id: selectedQuote.id,
+      p_agent_quote_id: editingAgentQuoteId,
+      p_quote: agentQuotePayload,
+      p_container_rates: containerRatesPayload,
+      p_reason: reason || null,
+      p_change_type: agentQuoteChangeType,
+    })
+
+    if (error || !savedAgentQuote) {
+      toast.error(error?.message || 'No se confirmó el guardado de la tarifa. Recarga antes de reintentar.')
       return
     }
 
     if (isEditingSelectedAgentQuote) {
-      const updatedQuoteFields = {
-        valid_until:
-          savedAgentQuote.valid_until || selectedQuote.valid_until || null,
-        preferred_carrier:
-          savedAgentQuote.carrier || selectedQuote.preferred_carrier || null,
-        transit_time:
-          savedAgentQuote.transit_time || selectedQuote.transit_time || null,
-        transshipment:
-          savedAgentQuote.transshipment || selectedQuote.transshipment || null,
-      }
-
-      const { error: quotationUpdateError } = await supabase
-        .from('quotations')
-        .update(updatedQuoteFields)
-        .eq('id', selectedQuote.id)
-
-      if (quotationUpdateError) {
-        toast.error(quotationUpdateError.message)
-        return
-      }
-
-      patchOpenQuote(selectedQuote.id, updatedQuoteFields)
-    }
-
-    if (quotationContainers.length > 0 && containerRateLines.length > 0) {
-      const ratePayload = containerRateLines.map((line) => ({
-        quotation_container_id: line.quotation_container_id,
-        container_type_name: line.container_type_name,
-        quantity: Number(line.quantity || 0),
-        ocean_freight: Number(line.ocean_freight || 0),
-        total_ocean_freight:
-          Number(line.quantity || 0) * Number(line.ocean_freight || 0),
-      }))
-
-      const { error: ratesError } = await supabase.rpc(
-        'replace_agent_quote_container_rates',
-        {
-          p_agent_quote_id: savedAgentQuote.id,
-          p_rates: ratePayload,
-        }
-      )
-
-      if (ratesError) {
-        toast.error(ratesError.message)
-        return
-      }
-    }
-
-    if (oldStatus !== nextStatus) {
-      try {
-        const updatedQuotation = await transitionQuotation(supabase, selectedQuote, nextStatus, { reason: reason || undefined })
-        setSelectedQuote((current: typeof selectedQuote) => current?.id === selectedQuote.id ? { ...current, ...updatedQuotation } : current)
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'No se pudo solicitar pricing')
-        return
-      }
+      patchOpenQuote(selectedQuote.id, {
+        valid_until: savedAgentQuote.valid_until || selectedQuote.valid_until || null,
+        preferred_carrier: savedAgentQuote.carrier || selectedQuote.preferred_carrier || null,
+        transit_time: savedAgentQuote.transit_time || selectedQuote.transit_time || null,
+        transshipment: savedAgentQuote.transshipment || selectedQuote.transshipment || null,
+      })
     }
 
     // Si el usuario ya cambió de cotización, el guardado de A no debe tocar el
@@ -1345,35 +1294,8 @@ function PricingComparisonContent() {
         ? 'Tarifa del agente actualizada'
         : 'Tarifa del agente guardada'
     )
-    await recordChangeReason(agentQuoteChangeType, reason, selectedQuote.id)
-
+    // Motivo y actividad ya quedaron registrados por save_agent_quote.
     if (isEditingSelectedAgentQuote) {
-      const newFinalCost = getAgentQuoteFinalCost(savedAgentQuote)
-
-      await createActivityLog({
-        module: 'pricing',
-        action: 'selected_agent_quote_updated',
-        entityType: 'agent_quote',
-        entityId: savedAgentQuote.id,
-        description: `Se editó la tarifa seleccionada de ${
-          getAgentQuoteProviderName(savedAgentQuote)
-        } para la cotización ${
-          selectedQuote.quotation_number || selectedQuote.id
-        }`,
-        metadata: {
-          reason,
-          agent:
-            savedAgentQuote.agente_nombre ||
-            savedAgentQuote.agent_name ||
-            savedAgentQuote.agent ||
-            null,
-          carrier: savedAgentQuote.carrier || null,
-          previousCost: previousFinalCost,
-          newCost: newFinalCost,
-          quotationId: selectedQuote.id,
-        },
-      })
-
       if (pricingItems.length > 0) {
         toast.warning(
           normalizeText(selectedQuote.quote_type) === 'fcl'
