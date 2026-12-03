@@ -15591,3 +15591,45 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Validaciones: TypeScript OK; lint:ci 0 regresiones; check:finance-ui OK; npm test 746/746 (nuevas: columnas clave existentes y tamano maximo de instrucciones/herramientas, ver_columnas sin RRHH, formato compacto, historial recortado a 7 vueltas); build y postbuild OK. Sin medicion real local: AI_ASSISTANT_API_KEY no esta en .env.local y no se uso la key del OCR.
 - Release: commit funcional 41479691343bde647ffda90cc6a89dd5268c6ba2 (PR #20, Quality application y database aprobados) integrado por fast-forward 5dbd266..4147969; deployment GitHub 8200023695 success. Smoke sin sesion: login 200, /api/ai/chat 401.
 - Pendiente: comparar el consumo por pregunta en ai_assistant_usage y en los logs de AI STAR con las primeras preguntas (objetivo: ~1/3 del consumo anterior).
+
+### 03/12/2026 - FLOW-081 - DTHC automático configurable al seleccionar tarifa FCL
+
+- Estado: implementado y validado localmente con rollback; pendiente de activación
+  SQL en el ambiente destino y UAT autenticado. No desplegado.
+- Regla comercial: DTHC se carga con venta igual al costo, sin profit automático;
+  Pricing puede ajustar excepcionalmente y esos cambios se conservan.
+- Cambio: catálogo por empresa, naviera canónica, tipo de contenedor, puerto,
+  vigencia, moneda e ISV explícito. Sin importes semilla. Puerto específico tiene
+  prioridad; se rechazan vigencias superpuestas para un mismo alcance.
+- Selección: nueva RPC envuelve la operación atómica existente. Usa únicamente
+  `quotation_containers`, conserva IDs por tipo y no duplica al reintentar.
+  Conserva cargos manuales, ventas, ISV y notas mediante snapshots de los cargos
+  automáticos. Advierte ante intervención manual, falta de cobertura o naviera
+  no identificable. No genera DTHC parciales ni supone que una tarifa ausente es
+  costo cero; retira automáticos intactos que dejan de aplicar.
+- Archivos: `src/components/pricing/CarrierDthcCatalog.tsx`,
+  `src/app/(protected)/catalogs/page.tsx`,
+  `src/app/(protected)/pricing-comparison/page.tsx`,
+  `scripts/validate-audit-sql.mjs`, `docs/uat/fcl-dthc-catalog.md`, `HARDENING.md`.
+- SQL: `supabase/migrations/20261203120000_fcl_dthc_catalog.sql`;
+  pruebas `supabase/tests/fcl_dthc_catalog.sql` (multicontenedor, cambio de naviera,
+  reintento, manuales, ISV, cantidades, vigencias, cobertura parcial, RLS y rollback).
+- Validaciones: TypeScript OK; check:finance-ui OK; npm test 746/746;
+  build y postbuild OK; ESLint dirigido sin regresiones respecto al baseline.
+  Componente real en Chrome con fixtures sintéticos: alta/edición, costo cero,
+  fechas DD/MM/YYYY y tamaños 1280/768/390 px sin desbordamiento de página.
+  Migración y suite DTHC SQL OK con rollback en `sarierp_gerencia20261104`;
+  primera selección FCL, Aéreo Consolidado y opciones comerciales también OK con
+  la migración presente y rollback. RLS por empresa, selección de otra empresa,
+  Ventas/inactivo/anon, vigencias, manuales y atomicidad verificados en SQL.
+- Límites: el historial registrado del stack local llega al 05/11/2026; tiene
+  objetos posteriores fuera del historial. El replay completo de migraciones
+  posteriores se detuvo por una columna preexistente y se revirtió. No se
+  certifica un replay limpio de todo el esquema, ni UAT/Production.
+- Pendiente: aplicar migración en el ambiente destino y ejecutar el guion
+  autenticado antes del release.
+  Cargar costos reales aprobados de cada naviera. Publicar SQL y frontend de forma
+  coordinada; el frontend depende de la RPC nueva. No se modificaron Production
+  ni datos reales. Los ajustes locales de tabla comparativa no sustituyen el
+  catálogo central y deben distinguirse del cargo aplicado en Pricing.
+- Commit: pendiente; no se creó commit ni se hizo push.

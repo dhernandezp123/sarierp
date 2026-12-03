@@ -1557,7 +1557,7 @@ function PricingComparisonContent() {
     const finalReason = reason === '' ? 'Selección de tarifa para continuar cotización' : reason
 
     const { data: selectionData, error: pricingError } = await supabase.rpc(
-      'select_agent_quote_and_replace_pricing',
+      'select_agent_quote_with_dthc',
       {
         p_quotation_id: selectedQuote.id,
         p_agent_quote_id: agentQuoteId,
@@ -1572,6 +1572,7 @@ function PricingComparisonContent() {
     }
 
     const selection = (selectionData as Array<{
+      dthc_warning: string | null
       valid_until: string | null
       preferred_carrier: string | null
       transit_time: string | null
@@ -1587,6 +1588,7 @@ function PricingComparisonContent() {
     })
 
     toast.success('Tarifa seleccionada')
+    if (selection?.dthc_warning) toast.warning(selection.dthc_warning, { duration: 15000 })
 
     await fetchQuotations()
     await fetchAgentQuotes(selectedQuote.id)

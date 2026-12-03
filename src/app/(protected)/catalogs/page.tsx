@@ -13,6 +13,7 @@ import { cardClass, fieldClass, primaryButtonClass, secondaryButtonClass, fieldL
 import { TableSkeleton } from '@/src/components/ui/TableSkeleton'
 import { notifyCarrierCatalogUpdated } from '@/src/hooks/useCarrierCatalog'
 import type { CarrierType } from '@/src/lib/constants/carriers'
+import { CarrierDthcCatalog } from '@/src/components/pricing/CarrierDthcCatalog'
 
 type Country = {
   id: string
@@ -539,6 +540,7 @@ export default function CatalogsPage() {
           Tablas maestras para pricing y cotizaciones de forwarders.
         </p>
       </div>
+      <CarrierDthcCatalog carriers={carrierCatalog} containers={containerTypes} ports={ports} />
 
       <section className={cardClass}>
         <div className="mb-5 border-b border-slate-100 pb-4 dark:border-slate-800">

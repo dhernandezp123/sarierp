@@ -38,6 +38,7 @@ const files = [
   'finance_reporting_and_banks.sql',
   'agent_quote_internal_notes.sql',
   'fcl_initial_agent_selection.sql',
+  'fcl_dthc_catalog.sql',
   'air_consolidated_agent_selection.sql',
   'customs_only_service.sql',
   'demo_request_server.sql',
