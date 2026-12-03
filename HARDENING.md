@@ -15594,8 +15594,9 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - FLOW-081 - DTHC automático configurable al seleccionar tarifa FCL
 
-- Estado: implementado y validado localmente con rollback; pendiente de activación
-  SQL en el ambiente destino y UAT autenticado. No desplegado.
+- Estado: publicado en Production (frontend y SQL); pendiente UAT autenticado.
+  Actualizado el 03/12/2026: la versión original de esta entrada decía «No
+  desplegado», pero el commit ya se había publicado (ver Release abajo).
 - Regla comercial: DTHC se carga con venta igual al costo, sin profit automático;
   Pricing puede ajustar excepcionalmente y esos cambios se conservan.
 - Cambio: catálogo por empresa, naviera canónica, tipo de contenedor, puerto,
@@ -15626,13 +15627,21 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   objetos posteriores fuera del historial. El replay completo de migraciones
   posteriores se detuvo por una columna preexistente y se revirtió. No se
   certifica un replay limpio de todo el esquema, ni UAT/Production.
-- Pendiente: aplicar migración en el ambiente destino y ejecutar el guion
-  autenticado antes del release.
-  Cargar costos reales aprobados de cada naviera. Publicar SQL y frontend de forma
-  coordinada; el frontend depende de la RPC nueva. No se modificaron Production
-  ni datos reales. Los ajustes locales de tabla comparativa no sustituyen el
-  catálogo central y deben distinguirse del cargo aplicado en Pricing.
-- Commit: pendiente; no se creó commit ni se hizo push.
+- Release: commit 37149d58180952c191efb6c50ec34910b6beb9ad (rama
+  `release/fcl-dthc-20261203`, sin PR) integrado en `main`; deployment Production
+  8264660161 success el 03/12/2026 18:05 UTC. Verificación de solo lectura en
+  Supabase Production (03/12/2026): versión `20261203120000` registrada en
+  `supabase_migrations.schema_migrations`, tabla `carrier_dthc_rates` y RPC
+  `select_agent_quote_with_dthc` presentes; 2 tarifas DTHC cargadas y 0 filas en
+  `pricing_dthc_sources` (aún ninguna selección FCL aplicó DTHC automático).
+  No se encontró paquete de release ni respaldo previo documentado en el repo
+  para esta migración.
+- Pendiente: ejecutar el guion autenticado de `docs/uat/fcl-dthc-catalog.md` en
+  Production (primera selección FCL con DTHC, cambio de naviera, manuales).
+  Completar costos reales aprobados de cada naviera (la cobertura de Catálogos
+  muestra los faltantes). Los ajustes locales de tabla comparativa no sustituyen
+  el catálogo central y deben distinguirse del cargo aplicado en Pricing.
+- Commit: 37149d5 (funcional). Seguimiento de UX en UX-DTHC-CATALOG-01 (cb0b0a2).
 
 ### 03/12/2026 - UX-DTHC-CATALOG-01 - UX del catálogo DTHC por naviera
 
@@ -15707,9 +15716,17 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Riesgos/límites: no verificado visualmente en navegador autenticado (claro,
   oscuro, 390/768 px). Renombrar un puerto o país no cambia cotizaciones
   existentes (guardan el nombre como texto); desactivarlo solo lo quita de las
-  sugerencias de cotizaciones nuevas/editadas. No se revisaron datos ya
-  sobrescritos por el `upsert` anterior; si hubo altas con código repetido, el
-  registro original no es recuperable desde la aplicación.
+  sugerencias de cotizaciones nuevas/editadas. Revisión posterior de
+  sobrescrituras por el `upsert` anterior (03/12/2026, solo lectura en
+  Production, 1 tenant): 24/24 navieras, 8/8 productos y 24/24 cargos sembrados
+  coinciden con sus semillas (`desconsolidar` solo cambió `taxable` a gravado el
+  30/10 con `updated_at` explícito, no por la UI). Las 4 diferencias de nombre
+  entre catálogo y uso histórico son descripciones editadas por cotización en
+  `pricing_items`. KOS y SBM tienen nombre y colores coherentes con su código y
+  tarifas asociadas. Sin evidencia de sobrescritura. Límite: las tablas no
+  tienen auditoría ni trigger de `updated_at`; los 92 cargos `sari_*`
+  importados y las navieras creadas desde la UI no tienen valor original con qué
+  comparar.
 - Pendiente: revisión visual en Trial y Fase C (separar secciones en
   componentes de `src/components/catalogs/`).
 - Commit: cb0b0a2fd (push directo a `main`). Release: deployment Production
