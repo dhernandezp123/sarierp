@@ -15811,8 +15811,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - FLOW-082 - Comparativo de Pricing: selección estable, guardado y auditoría
 
-- Estado: implementado y validado localmente en rama `fix/pricing-comparison-flow-082`;
-  sin merge ni despliegue. Sin SQL. Fase A de la revisión de `/pricing-comparison` (UX visual y división del
+- Estado: implementado en rama de revisión `fix/pricing-comparison-flow-082`
+  (commits 0ada8f9 y siguiente); sin merge ni despliegue. Sin SQL. Fase A de la revisión de `/pricing-comparison` (UX visual y división del
   componente quedan para una fase aparte).
 - Selección y notas (prioridad 1): al entrar con `?quotation=A`/`?quoteId=A` y
   elegir B en el buscador, cualquier guardado volvía a A porque
@@ -15831,6 +15831,10 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   El guardado de tarifa/cargo no reinicia formularios, simulación ni scroll de
   B. Al cambiar de cotización se cancelan ediciones abiertas de tarifa y de línea
   (antes, guardar en B podía actualizar la tarifa de A en edición).
+  Segunda revisión: la comprobación de cotización activa del guardado de tarifa
+  se repite justo antes de reiniciar el formulario (entre medias se espera el
+  registro de motivo y actividad), y la edición de línea solo se cierra si
+  sigue abierta la misma línea en la misma cotización.
 - Guardado: candado por acción (ref síncrona + estado) en guardar tarifa,
   agregar/editar línea, cargo opcional, eliminar tarifa, aprobar (incluido el
   diálogo de margen), marcar enviada, observaciones y recálculo Miami; evita
@@ -15883,6 +15887,7 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   motivo por separado. (6) No verificado en navegador autenticado; requiere UAT:
   entrar por enlace, cambiar de cotización y guardar; notas sin guardar al
   seleccionar tarifa; iniciar un guardado en A, cambiar a B mientras sigue
-  pendiente y confirmar que B conserva su pantalla y sus notas; doble clic;
+  pendiente y confirmar que B conserva su pantalla y sus notas, incluido el
+  caso con demora en el registro de auditoría (motivo/actividad) de A; doble clic;
   selección desde Tabla y Cards con simulación; recálculo Miami.
 - Commit: pendiente.

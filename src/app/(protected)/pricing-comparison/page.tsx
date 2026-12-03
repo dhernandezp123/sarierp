@@ -467,6 +467,8 @@ function PricingComparisonContent() {
   })
 
   const [editingPricingItemId, setEditingPricingItemId] = useState<string | null>(null)
+  const editingPricingItemIdRef = useRef<string | null>(null)
+  useEffect(() => { editingPricingItemIdRef.current = editingPricingItemId }, [editingPricingItemId])
   const [editingAgentQuoteId, setEditingAgentQuoteId] = useState<string | null>(null)
   const [highlightedAgentQuoteId, setHighlightedAgentQuoteId] = useState<string | null>(null)
   const [selectedRateForConfirm, setSelectedRateForConfirm] = useState<any | null>(null)
@@ -1301,10 +1303,11 @@ function PricingComparisonContent() {
     }
 
     // Si el usuario ya cambió de cotización, el guardado de A no debe tocar el
-    // formulario, la simulación ni el scroll de B.
-    const stillOnSavedQuote = selectedQuoteIdRef.current === selectedQuote.id
+    // formulario, la simulación ni el scroll de B. Se comprueba en cada punto
+    // porque entre medias se espera el registro de motivo y actividad.
+    const isStillOnSavedQuote = () => selectedQuoteIdRef.current === selectedQuote.id
 
-    if (shouldClearFclCostOverrides && stillOnSavedQuote) {
+    if (shouldClearFclCostOverrides && isStillOnSavedQuote()) {
       const currentQuoteOverrides =
         fclTableChargeOverrides[savedAgentQuote.id]
 
@@ -1380,7 +1383,7 @@ function PricingComparisonContent() {
       }
     }
 
-    if (!stillOnSavedQuote) {
+    if (!isStillOnSavedQuote()) {
       await fetchQuotations()
       return
     }
@@ -1410,7 +1413,7 @@ function PricingComparisonContent() {
 
     await fetchAgentQuotes(selectedQuote.id)
     await fetchQuotations()
-    if (selectedQuoteIdRef.current !== selectedQuote.id) return
+    if (!isStillOnSavedQuote()) return
 
     setHighlightedAgentQuoteId(savedAgentQuote.id)
     agentQuotesSectionRef.current?.scrollIntoView({
@@ -2295,8 +2298,12 @@ function PricingComparisonContent() {
       return
     }
 
-    setEditingPricingItemId(null)
-    setEditingPricingItemForm(null)
+    // Solo cierra la edición si sigue siendo esta línea (el usuario pudo cambiar
+    // de cotización o empezar otra edición mientras se guardaba).
+    if (selectedQuoteIdRef.current === selectedQuote.id && editingPricingItemIdRef.current === item.id) {
+      setEditingPricingItemId(null)
+      setEditingPricingItemForm(null)
+    }
     toast.success('Línea actualizada')
     await recordChangeReason('Modificar línea de cotización', reason, selectedQuote.id)
 
