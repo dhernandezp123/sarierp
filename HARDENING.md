@@ -15914,12 +15914,10 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   nuevo. Nunca cambia `is_selected`. Transición: ninguna; el flujo anterior tenía
   una transición inalcanzable porque escribir tarifas ya exigía ese estado
   (frontend y guards `agent_quotes_write_*`). Se eliminó del frontend.
-- Seguridad (hallazgo previo, corregido): `replace_agent_quote_container_rates`
-  es `security definer` y solo exigía `can_select_quotation`; un usuario que
-  solo puede consultar la cotización (p. ej. Ventas creador) podía reemplazar el
-  desglose de una tarifa, incluso con pricing aprobado, saltando los guards RLS.
-  Ahora exige `can_write_agent_quote`. Confirmado con prueba de mutación: sin la
-  corrección, Ventas reemplaza el desglose con éxito.
+- Seguridad: la autorización de `replace_agent_quote_container_rates` se corrige
+  aparte en SEC-027 (`20261203150000`), que se publica antes. Esta migración ya
+  no redefine esa función; las pruebas de FLOW-083 sobre Ventas y cotización
+  aprobada dependen de SEC-027 aplicada.
 - Frontend: `saveAgentQuote` usa una sola llamada a `save_agent_quote`; se
   quitaron el reemplazo de desglose, la actualización directa de la cotización,
   la transición inalcanzable y el registro de motivo/actividad del navegador.
