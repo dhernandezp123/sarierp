@@ -15756,3 +15756,47 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Commit: cb0b0a2fd (push directo a `main`). Release: deployment Production
   8267259530 success el 03/12/2026; smoke sin sesión: `/` y `/login` 200,
   `/catalogs` 307 a login. Sin SQL (la migración DTHC ya estaba en Production).
+
+### 03/12/2026 - SEC-027 - Autorización de replace_agent_quote_container_rates
+
+- Estado: migración preparada, ensayada y paquete de Production generado en rama
+  `fix/agent-rate-breakdown-authorization`. Pendiente: respaldo, aplicación en
+  Production y verificación posterior. Sin cambios de frontend.
+- Hallazgo: `replace_agent_quote_container_rates(uuid,jsonb)` es `security
+  definer` y solo exigía `can_select_quotation`. Saltaba los guards RLS de
+  escritura del desglose: un usuario que solo consulta la cotización (p. ej.
+  Ventas creador) podía reemplazar el desglose por contenedor de una tarifa de
+  agente, incluso con pricing aprobado. Confirmado en stack local con prueba de
+  mutación (sin la corrección, Ventas reemplaza el desglose). En Production
+  (consulta de solo lectura 03/12/2026) la función usa `can_select_quotation`;
+  no se repitió la escritura en Production.
+- Cambio: `20261203150000_restrict_agent_quote_container_rates.sql`; misma firma,
+  cuerpo idéntico salvo la autorización (`can_write_agent_quote`: Admin/Pricing
+  activos, misma empresa, cotización en «Pendiente de Fijar Precios», igual que
+  los guards de la tabla). EXECUTE sin cambios (sin anon, con authenticated).
+  El frontend actual sigue llamando la misma firma.
+- Archivos: migración, `supabase/tests/agent_quote_container_rates_authorization.sql`,
+  `scripts/validate-audit-sql.mjs`, `scripts/prepare-agent-rates-auth-release.mjs`,
+  `HARDENING.md`.
+- Validaciones (stack local `sarierp_gerencia20261104`, transacción con rollback):
+  suite nueva OK (Pricing y Admin guardan en pendiente; Ventas, otra empresa,
+  inactivo y cotización aprobada bloqueados sin cambiar datos; EXECUTE sin
+  anon); sin la migración la suite falla en Ventas. Con la migración pasan
+  `aud01_pricing_write_permissions.sql`, `agent_quote_internal_notes.sql`,
+  `fcl_initial_agent_selection.sql` y `fcl_dthc_catalog.sql` (esta con su
+  migración). Paquete: `node scripts/prepare-agent-rates-auth-release.mjs`
+  (sha256 de la fuente
+  `cfc7703a7e9c2c432479a8b5d5ff18137b25281bf75a7da52edd450fbeddc6e7`, versión
+  previa esperada `20261203120000`). Ensayo de la variante sin guardas de
+  ambiente: aplica y verifica; un segundo intento se detiene («SEC-027 ya
+  aplicado»); la suite pasa sobre el resultado del paquete; el paquete real en
+  local se detiene en «Destino no es Production». Sin persistencia local.
+  `lint:ci` 0 regresiones; `npm test` OK. El stack aislado `aud01` no estaba
+  disponible; se ensayó en el stack local activo con rollback.
+- Recuperación: si fuera necesario, volver a crear la función con
+  `can_select_quotation` (cuerpo de `20260813140000`); no borrar historial.
+- Pendiente: respaldo cifrado previo, aplicación con `npx supabase db query
+  --linked -f .ua/intermediate/sec027-production-release.sql`, postflight y
+  merge de la rama en `main`. FLOW-083 se rebasará sobre este cambio sin volver a
+  definir la función.
+- Commit: pendiente.
