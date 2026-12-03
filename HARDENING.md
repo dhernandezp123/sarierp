@@ -15808,3 +15808,81 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Pendiente: UAT autenticado (Pricing guarda una tarifa FCL con desglose).
   FLOW-083 se rebasará sobre este cambio sin volver a definir la función.
 - Commit: 5cc4102 (funcional); integrado en `main` por fast-forward.
+
+### 03/12/2026 - FLOW-082 - Comparativo de Pricing: selección estable, guardado y auditoría
+
+- Estado: implementado y validado localmente en rama `fix/pricing-comparison-flow-082`;
+  sin merge ni despliegue. Sin SQL. Fase A de la revisión de `/pricing-comparison` (UX visual y división del
+  componente quedan para una fase aparte).
+- Selección y notas (prioridad 1): al entrar con `?quotation=A`/`?quoteId=A` y
+  elegir B en el buscador, cualquier guardado volvía a A porque
+  `fetchQuotations()` re-seleccionaba la cotización de la URL, y además
+  sustituía las observaciones para cliente sin guardar. Ahora la URL solo decide
+  al entrar y con atrás/adelante; el buscador actualiza la URL
+  (`router.replace`, sin scroll) y la recarga de la lista solo refresca los datos
+  de la cotización abierta sin reiniciar tarifas, formularios ni notas. Aviso
+  «Cambios sin guardar» y botón deshabilitado cuando no hay cambios.
+- Respuestas tardías (revisión posterior): una acción iniciada en A ya no
+  modifica la pantalla de B si el usuario cambió de cotización antes de la
+  respuesta. `patchOpenQuote(id, cambios)` solo actualiza si la cotización
+  abierta sigue siendo ese ID (selección de tarifa, edición de la tarifa
+  seleccionada, carga, seguro, notas). Las notas se guardan con el ID y el texto
+  capturados al enviar; si el usuario siguió escribiendo, su texto no se pisa.
+  El guardado de tarifa/cargo no reinicia formularios, simulación ni scroll de
+  B. Al cambiar de cotización se cancelan ediciones abiertas de tarifa y de línea
+  (antes, guardar en B podía actualizar la tarifa de A en edición).
+- Guardado: candado por acción (ref síncrona + estado) en guardar tarifa,
+  agregar/editar línea, cargo opcional, eliminar tarifa, aprobar (incluido el
+  diálogo de margen), marcar enviada, observaciones y recálculo Miami; evita
+  duplicados por doble clic. La tarifa exige agente/proveedor y flete mayor a
+  cero (por tipo de contenedor) antes de pedir motivo (`validateAgentQuoteDraft`).
+  Líneas nuevas/editadas: descripción obligatoria, cantidad > 0, costo/venta no
+  negativos; `tax_rate` = 0 cuando la línea no es gravable. Eliminar tarifa usa
+  `ConfirmDialog` (Escape, modo oscuro) en lugar del modal propio.
+- Tabla vs Cards (decisión: opción b): la selección ya no aplica los ajustes de
+  MBL/profit guardados en `localStorage` desde la Tabla; ambas vistas aplican los
+  importes guardados en la tarifa. La Tabla se rotula como simulador («Guardar
+  simulación», aviso de que no cambia el costo aplicado). El DTHC sigue saliendo
+  del catálogo central.
+- Auditoría del motivo: el diálogo solo recoge el motivo; `quotation_change_logs`
+  y `activity_logs` se registran después de que la acción termina bien
+  (`recordChangeReason`). Antes se registraba al confirmar el diálogo, dejando
+  historial de cambios fallidos y un reintento que registraba sin ejecutar.
+- Recálculo Miami: la línea de flete se busca por `rate_code`
+  (`miami_lcl_freight`/`miami_air_freight`; descripción solo para filas sin
+  código) y se actualiza por `id` con confirmación de fila; ya no anuncia éxito
+  sin actualizar. Respeta ISV de la línea en lugar de forzar 0. Sin línea de
+  Bunker avisa en vez de reportar «Flete y Bunker recalculados». Si el flete se
+  guarda y el Bunker falla (actualizar o quitar), refresca las líneas y avisa qué
+  quedó aplicado; que ambos cambien juntos requiere una transacción (pendiente).
+- Monedas (subido de prioridad por el catálogo DTHC): la aprobación se bloquea si
+  las líneas mezclan monedas (`getPricingCurrencies` en
+  `validatePricingCompleteness`); «Agregar cargo» exige la moneda existente; la
+  tabla de líneas, el formulario, el Resumen Comercial y la revisión de costos
+  muestran la moneda real y, si hay mezcla, desglose por moneda con aviso en
+  lugar de sumar bajo «USD». El catálogo DTHC advierte al elegir moneda no USD.
+- Archivos: `src/app/(protected)/pricing-comparison/page.tsx`,
+  `src/components/pricing/FclAgentComparisonTable.tsx`,
+  `src/components/pricing/CarrierDthcCatalog.tsx`, `src/lib/pricing-validation.ts`,
+  `src/lib/miami-pricing-items.ts`, `tests/pricing-validation.test.mjs`,
+  `HARDENING.md`. SQL: ninguno.
+- Validaciones: `npx tsc --noEmit` OK; `npm run lint:ci` 0 regresiones (208
+  diagnósticos existentes, antes 213; 207 tras la revisión de respuestas
+  tardías); `npm run check:finance-ui` OK; `npm test` 769/769 (4 nuevas:
+  validación y búsqueda de líneas, no navegación ni guardado); `npm run build` OK.
+- Riesgos/pendiente: (1) guardar una tarifa sigue siendo varias operaciones
+  (tarifa, cotización, tarifas por contenedor, transición); el candado y la
+  validación previa reducen el riesgo pero solo una RPC transaccional elimina el
+  guardado parcial: requiere migración y release SQL. (2) El motivo se registra
+  después del cambio en una operación aparte; si ese registro falla se avisa,
+  pero no es atómico. (3) Tarjetas de agentes y «Vs Target» siguen rotulados en
+  USD (hoy 0 tarifas no USD en Production según consulta del 03/12/2026).
+  (4) Recálculo Miami LCL (flete + Bunker) no es atómico. (5) Pendiente RPC
+  transaccional para guardar tarifa: tarifa, desglose por contenedor, transición
+  y motivo en una sola transacción; el resto de acciones siguen registrando el
+  motivo por separado. (6) No verificado en navegador autenticado; requiere UAT:
+  entrar por enlace, cambiar de cotización y guardar; notas sin guardar al
+  seleccionar tarifa; iniciar un guardado en A, cambiar a B mientras sigue
+  pendiente y confirmar que B conserva su pantalla y sus notas; doble clic;
+  selección desde Tabla y Cards con simulación; recálculo Miami.
+- Commit: pendiente.

@@ -27,6 +27,7 @@ type PricingValidationInput = {
     cost_amount?: number | string | null
     total_amount?: number | string | null
     quantity?: number | string | null
+    currency?: string | null
   }>
 }
 
@@ -57,6 +58,34 @@ export function requiresCarrier(
   }
 
   return false
+}
+
+/** Monedas distintas presentes en las líneas (sin moneda = USD), en orden estable. */
+export function getPricingCurrencies(items: Array<{ currency?: string | null }> = []) {
+  return [...new Set(items.map((item) => (item.currency || 'USD').trim().toUpperCase() || 'USD'))].sort()
+}
+
+/**
+ * Validación mínima antes de guardar una tarifa de agente: proveedor identificado
+ * y flete mayor a cero (por cada tipo de contenedor cuando la cotización los tiene).
+ */
+export function validateAgentQuoteDraft({
+  agentId,
+  agentName,
+  totalFreight,
+  containerLines = [],
+}: {
+  agentId?: string | null
+  agentName?: string | null
+  totalFreight: number
+  containerLines?: Array<{ name: string; cost: number | string | null | undefined }>
+}) {
+  const errors: string[] = []
+  if (!agentId && !(agentName || '').trim()) errors.push('Selecciona el agente o proveedor de la tarifa.')
+  const missing = containerLines.filter((line) => !(Number(line.cost) > 0)).map((line) => line.name || 'Contenedor')
+  if (missing.length > 0) errors.push(`Ingresa el costo por contenedor de: ${missing.join(', ')}.`)
+  else if (!(Number(totalFreight) > 0)) errors.push('El costo del flete debe ser mayor a cero.')
+  return errors
 }
 
 export function calculateGrossProfitPercent({
@@ -118,6 +147,13 @@ export function validatePricingCompleteness({
 
   if (pricingItems.length === 0) {
     errors.push('Debe existir al menos una linea de venta.')
+  }
+
+  const currencies = getPricingCurrencies(pricingItems)
+  if (currencies.length > 1) {
+    errors.push(
+      `Las líneas mezclan monedas (${currencies.join(', ')}). Los totales no se pueden sumar: deja todas las líneas en una sola moneda antes de aprobar.`
+    )
   }
 
   const agentQuoteSale = Number(

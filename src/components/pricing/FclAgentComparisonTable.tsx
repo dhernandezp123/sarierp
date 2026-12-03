@@ -649,6 +649,10 @@ export function FclAgentComparisonTable({
 
   return (
     <div className="space-y-3">
+      <p className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
+        Simulador: los ajustes de esta tabla se guardan solo en este navegador y no cambian el costo aplicado.
+        Al seleccionar se usan el MBL y el profit guardados en la tarifa; para cambiarlos, edita la tarifa del agente.
+      </p>
       <div className="flex flex-wrap justify-end gap-2">
         <button
           type="button"
@@ -663,7 +667,7 @@ export function FclAgentComparisonTable({
           onClick={onSaveTable}
           className="inline-flex items-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
         >
-          Guardar tabla
+          Guardar simulación
         </button>
       </div>
 

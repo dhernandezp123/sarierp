@@ -407,3 +407,22 @@ export function buildMiamiPricingItems({
 
   return []
 }
+
+const MIAMI_FREIGHT_LINES = {
+  miami_lcl: { rateCode: 'miami_lcl_freight', description: 'Flete Miami LCL' },
+  miami_air: { rateCode: 'miami_air_freight', description: 'Flete Miami Aéreo Consolidado' },
+} as const
+
+/**
+ * Línea de flete generada por el flujo Miami. Se identifica por `rate_code`; la
+ * descripción exacta solo se usa para cotizaciones creadas antes de ese código.
+ */
+export function findMiamiFreightItem<T extends { rate_code?: string | null; description?: string | null }>(
+  items: T[],
+  serviceProduct: 'miami_lcl' | 'miami_air'
+): T | null {
+  const { rateCode, description } = MIAMI_FREIGHT_LINES[serviceProduct]
+  return items.find((item) => item.rate_code === rateCode)
+    ?? items.find((item) => !item.rate_code && item.description === description)
+    ?? null
+}

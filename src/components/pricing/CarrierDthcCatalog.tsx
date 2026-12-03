@@ -309,7 +309,7 @@ export function CarrierDthcCatalog({ carriers, containers, ports }: {
                 <FinanceNumberInput numericKind="money" type="number" min="0" step="0.01" aria-invalid={Boolean(errors.cost_amount)} value={form.cost_amount} onChange={e => set('cost_amount', e.target.value)} />
                 <FieldError message={errors.cost_amount} />
               </FormField>
-              <FormField label="Moneda" financeSize="quantity">
+              <FormField label="Moneda" financeSize="quantity" hint={form.currency !== 'USD' ? 'Si el flete está en otra moneda, Pricing no podrá aprobar la cotización hasta unificarla.' : undefined}>
                 <select className={fieldClass} value={form.currency} onChange={e => set('currency', e.target.value)}>
                   {currencyOptions.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>

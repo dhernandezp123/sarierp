@@ -31,8 +31,11 @@ import { transitionQuotation } from '@/src/lib/quotation-transition'
 import { canTransition, isWonRepricing } from '@/src/lib/quotation-status'
 import {
   calculateGrossProfitPercent,
+  getPricingCurrencies,
+  validateAgentQuoteDraft,
   validatePricingCompleteness,
 } from '@/src/lib/pricing-validation'
+import { findMiamiFreightItem } from '@/src/lib/miami-pricing-items'
 import {
   type CompanyBranding,
   getCompanyTradeName,
@@ -421,7 +424,9 @@ function PricingComparisonContent() {
         fclTableStorageKey,
         JSON.stringify(fclTableChargeOverrides)
       )
-      toast.success('Tabla guardada')
+      toast.success('Simulación guardada en este navegador', {
+        description: 'No cambia la tarifa: al seleccionar se aplican los importes guardados en ella.',
+      })
     } catch {
       toast.error('No se pudo guardar la tabla en este navegador')
     }
@@ -493,8 +498,6 @@ function PricingComparisonContent() {
     description:
       'Esta cotizacion ya fue aprobada o enviada al cliente. Debes registrar el motivo del cambio para mantener trazabilidad.',
   })
-  const [pendingPostApprovalAction, setPendingPostApprovalAction] = useState<null | (() => Promise<void>)>(null)
-  const [savingPostApproval, setSavingPostApproval] = useState(false)
   const [showAddChargeModal, setShowAddChargeModal] = useState(false)
   const [savingMiamiCharge, setSavingMiamiCharge] = useState(false)
   const [miamiChargeForm, setMiamiChargeForm] = useState({
@@ -510,15 +513,43 @@ function PricingComparisonContent() {
   const profitabilityReasonRef = useRef('')
   const postApprovalResolveRef = useRef<((reason: string | null) => void) | null>(null)
 
+  // Candado por acción: la ref bloquea de forma síncrona el segundo clic y el
+  // estado deshabilita el botón mientras la operación sigue en curso.
+  const pendingActionsRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<Set<string>>(() => new Set())
+  const isBusy = (key: string) => busyActions.has(key)
+  /**
+   * Aplica cambios a la cotización abierta solo si sigue siendo `quotationId`.
+   * Evita que una respuesta tardía de A sobrescriba la pantalla de B.
+   */
+  const patchOpenQuote = (quotationId: string, patch: Record<string, unknown>) =>
+    setSelectedQuote((current: typeof selectedQuote) =>
+      current?.id === quotationId ? { ...current, ...patch } : current
+    )
+
+  const runExclusive = async <T,>(key: string, action: () => Promise<T>): Promise<T | undefined> => {
+    if (pendingActionsRef.current.has(key)) return undefined
+    pendingActionsRef.current.add(key)
+    setBusyActions(new Set(pendingActionsRef.current))
+    try {
+      return await action()
+    } finally {
+      pendingActionsRef.current.delete(key)
+      setBusyActions(new Set(pendingActionsRef.current))
+    }
+  }
+
   const [editingPricingItemForm, setEditingPricingItemForm] =
     useState<any>(null)
 
+  // Carga inicial de catálogos y lista de cotizaciones (una sola vez).
   useEffect(() => {
     fetchQuotations()
     fetchAgents()
     fetchCompanyBranding()
     fetchDynamicCatalogs()
-  }, [quoteId])
+  }, [])
+
 
   const fetchDynamicCatalogs = async () => {
     const [activeServiceProducts, activeClientRateCatalog] = await Promise.all([
@@ -588,12 +619,20 @@ function PricingComparisonContent() {
 
     setQuotations(data || [])
 
-    if (quoteId) {
-      const quote = data?.find((q) => q.id === quoteId)
-      if (quote) {
-        await handleSelectQuote(quote)
-      }
+    // Refresca los datos de la cotización abierta sin reiniciar la pantalla:
+    // conserva tarifas cargadas, formularios y observaciones sin guardar.
+    const openQuotationId = selectedQuoteIdRef.current
+    const fresh = openQuotationId ? data?.find((q) => q.id === openQuotationId) : null
+    if (fresh) {
+      setSelectedQuote((current: typeof selectedQuote) =>
+        current?.id === fresh.id ? { ...current, ...fresh } : current
+      )
     }
+  }
+
+  const selectQuoteFromSearch = (quote: (typeof quotations)[number]) => {
+    void handleSelectQuote(quote)
+    router.replace(`/pricing-comparison?quotation=${encodeURIComponent(quote.id)}`, { scroll: false })
   }
 
   const fetchAgents = async () => {
@@ -753,7 +792,35 @@ function PricingComparisonContent() {
     setSelectedQuote(quote)
     setInsuranceTaxable(quote.service_product !== 'miami_lcl' && quote.service_product !== 'miami_air')
     setSelectedQuoteLoading(true)
-    setAgentForm((current) => ({ ...current, mbl_quantity: '1', internal_notes: '' }))
+    // Una edición abierta pertenece a la cotización anterior: guardarla aquí
+    // modificaría la tarifa o la línea de otra cotización.
+    if (editingAgentQuoteId) {
+      setAgentForm({
+        agent_id: '',
+        agente_nombre: '',
+        ocean_freight: '',
+        exw_cost: '',
+        mbl_fee: '',
+        mbl_quantity: '1',
+        profit_per_container: '',
+        containers_qty: '1',
+        free_days_destination: '',
+        carrier: '',
+        transshipment: '',
+        moneda: 'USD',
+        transit_time: '',
+        valid_until: '',
+        etd: '',
+        internal_notes: '',
+      })
+    } else {
+      setAgentForm((current) => ({ ...current, mbl_quantity: '1', internal_notes: '' }))
+    }
+    setEditingAgentQuoteId(null)
+    setContainerRateLines([])
+    setAirFreightEntryMode('per_kg')
+    setEditingPricingItemId(null)
+    setEditingPricingItemForm(null)
     setClientNotes(quote.client_notes || '')
     setAgentQuotes([])
     setPricingItems([])
@@ -778,6 +845,17 @@ function PricingComparisonContent() {
       }
     }
   }
+
+  // La URL (?quotation= / ?quoteId=) decide qué cotización abrir: al entrar por un
+  // enlace y al navegar con atrás/adelante. Elegir en el buscador actualiza la URL,
+  // así una recarga posterior nunca vuelve a una cotización anterior.
+  useEffect(() => {
+    if (!quoteId || quoteId === selectedQuoteIdRef.current) return
+    const quote = quotations.find((q) => q.id === quoteId)
+    if (quote) void handleSelectQuote(quote)
+    // handleSelectQuote se recrea en cada render; solo deben disparar la URL y la lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteId, quotations])
 
   const fetchAgentRouteRates = async (agentId: string) => {
     if (!agentId) { setAgentRouteRates([]); return }
@@ -1014,7 +1092,8 @@ function PricingComparisonContent() {
     setContainerRateLines(normalizedContainerRates)
   }
 
-  const saveAgentQuote = async () => {
+  const saveAgentQuote = () => runExclusive('agent-quote', saveAgentQuoteNow)
+  const saveAgentQuoteNow = async () => {
     if (!selectedQuote) {
       toast.error('Selecciona una cotizacion primero')
       return
@@ -1025,6 +1104,23 @@ function PricingComparisonContent() {
     const oldStatus = selectedQuote.status || 'Borrador'
     if (!isValidMblQuantity(agentForm.mbl_quantity)) {
       toast.error('La cantidad de MBL debe ser un número entero mayor o igual a 1.')
+      return
+    }
+    const draftErrors = validateAgentQuoteDraft({
+      agentId: agentForm.agent_id,
+      agentName: agentForm.agente_nombre,
+      totalFreight: getTotalOceanFreight(),
+      containerLines: isAirConsolidatedQuote()
+        ? []
+        : quotationContainers.map((container) => ({
+            name: container.container_type_name,
+            cost: containerRateLines.find(
+              (line) => line.quotation_container_id === container.id
+            )?.ocean_freight,
+          })),
+    })
+    if (draftErrors.length > 0) {
+      toast.error(draftErrors[0], { description: draftErrors.slice(1).join(' ') || undefined })
       return
     }
     const nextStatus = 'Pendiente de Fijar Precios'
@@ -1052,12 +1148,13 @@ function PricingComparisonContent() {
         Number(editingAgentQuote?.profit_per_container || 0) !==
           Number(agentForm.profit_per_container || 0))
 
+    const agentQuoteChangeType = isEditingSelectedAgentQuote
+      ? 'selected_agent_quote_updated'
+      : editingAgentQuoteId
+        ? 'Actualizar tarifa de agente'
+        : 'Agregar tarifa de agente'
     const reason = await requestChangeReason(
-      isEditingSelectedAgentQuote
-        ? 'selected_agent_quote_updated'
-        : editingAgentQuoteId
-          ? 'Actualizar tarifa de agente'
-          : 'Agregar tarifa de agente',
+      agentQuoteChangeType,
       isEditingSelectedAgentQuote || (oldStatus !== nextStatus && oldStatus !== 'Borrador')
         ? {
             force: true,
@@ -1166,10 +1263,7 @@ function PricingComparisonContent() {
         return
       }
 
-      setSelectedQuote({
-        ...selectedQuote,
-        ...updatedQuoteFields,
-      })
+      patchOpenQuote(selectedQuote.id, updatedQuoteFields)
     }
 
     if (quotationContainers.length > 0 && containerRateLines.length > 0) {
@@ -1206,7 +1300,11 @@ function PricingComparisonContent() {
       }
     }
 
-    if (shouldClearFclCostOverrides) {
+    // Si el usuario ya cambió de cotización, el guardado de A no debe tocar el
+    // formulario, la simulación ni el scroll de B.
+    const stillOnSavedQuote = selectedQuoteIdRef.current === selectedQuote.id
+
+    if (shouldClearFclCostOverrides && stillOnSavedQuote) {
       const currentQuoteOverrides =
         fclTableChargeOverrides[savedAgentQuote.id]
 
@@ -1244,6 +1342,7 @@ function PricingComparisonContent() {
         ? 'Tarifa del agente actualizada'
         : 'Tarifa del agente guardada'
     )
+    await recordChangeReason(agentQuoteChangeType, reason, selectedQuote.id)
 
     if (isEditingSelectedAgentQuote) {
       const newFinalCost = getAgentQuoteFinalCost(savedAgentQuote)
@@ -1281,6 +1380,11 @@ function PricingComparisonContent() {
       }
     }
 
+    if (!stillOnSavedQuote) {
+      await fetchQuotations()
+      return
+    }
+
     setAgentForm({
       agent_id: '',
       agente_nombre: '',
@@ -1306,6 +1410,7 @@ function PricingComparisonContent() {
 
     await fetchAgentQuotes(selectedQuote.id)
     await fetchQuotations()
+    if (selectedQuoteIdRef.current !== selectedQuote.id) return
 
     setHighlightedAgentQuoteId(savedAgentQuote.id)
     agentQuotesSectionRef.current?.scrollIntoView({
@@ -1370,11 +1475,10 @@ function PricingComparisonContent() {
       (normalizeText(selectedQuote.quote_type) === 'fcl' ||
         (isAirConsolidatedQuote() &&
           agentQuotes.some((quote) => isSelectedQuote(quote))))
-    const reason = await requestChangeReason(
-      shouldPreserveExistingPricing
-        ? 'Actualizar costos conservando venta'
-        : 'Regenerar pricing'
-    )
+    const selectionChangeType = shouldPreserveExistingPricing
+      ? 'Actualizar costos conservando venta'
+      : 'Regenerar pricing'
+    const reason = await requestChangeReason(selectionChangeType)
 
     if (reason === null) return
 
@@ -1393,31 +1497,14 @@ function PricingComparisonContent() {
     const exwCost = Number(selectedAgentQuote.exw_cost || 0)
     const isFclSelection =
       normalizeText(selectedQuote.quote_type) === 'fcl'
-    const selectedFclOverrides =
-      isFclSelection && agentQuotesViewMode === 'table'
-        ? fclTableChargeOverrides[agentQuoteId]
-        : undefined
-    const getSelectedFclAmount = (
-      key: 'mbl' | 'ps',
-      fallbackValue: unknown
-    ) => {
-      const overrideValue = selectedFclOverrides?.[key]
-      const fallbackAmount = Number(fallbackValue || 0)
-      const amount =
-        overrideValue === undefined ? fallbackAmount : Number(overrideValue)
-
-      return Number.isFinite(amount)
-        ? Math.max(amount, 0)
-        : Math.max(Number.isFinite(fallbackAmount) ? fallbackAmount : 0, 0)
-    }
+    // La tabla comparativa FCL es un simulador local: sus ajustes de MBL/profit no
+    // se aplican. Cards y Tabla usan siempre los importes guardados en la tarifa;
+    // para cambiarlos, Pricing edita la tarifa del agente.
     const mblFee = isFclSelection
-      ? getFclMblTotal(selectedAgentQuote, selectedFclOverrides)
+      ? getFclMblTotal(selectedAgentQuote)
       : Number(selectedAgentQuote.mbl_fee || 0)
     const agentProfitPerContainer = isFclSelection
-      ? getSelectedFclAmount(
-          'ps',
-          selectedAgentQuote.profit_per_container
-        )
+      ? Math.max(Number(selectedAgentQuote.profit_per_container || 0) || 0, 0)
       : Number(selectedAgentQuote.profit_per_container || 0)
     const totalProfit = agentProfitPerContainer * containersQty
 
@@ -1579,8 +1666,7 @@ function PricingComparisonContent() {
       transshipment: string | null
     }> | null)?.[0]
 
-    setSelectedQuote({
-      ...selectedQuote,
+    patchOpenQuote(selectedQuote.id, {
       valid_until: selection?.valid_until || selectedQuote.valid_until || null,
       preferred_carrier: selection?.preferred_carrier || selectedQuote.preferred_carrier || null,
       transit_time: selection?.transit_time || selectedQuote.transit_time || null,
@@ -1588,6 +1674,7 @@ function PricingComparisonContent() {
     })
 
     toast.success('Tarifa seleccionada')
+    await recordChangeReason(selectionChangeType, reason, selectedQuote.id)
     if (selection?.dthc_warning) toast.warning(selection.dthc_warning, { duration: 15000 })
 
     await fetchQuotations()
@@ -1595,7 +1682,8 @@ function PricingComparisonContent() {
     await fetchPricingItems(selectedQuote.id)
   }
 
-  const handleDeleteAgentQuote = async (agentQuoteId: string) => {
+  const handleDeleteAgentQuote = (agentQuoteId: string) => runExclusive('delete-agent-quote', () => handleDeleteAgentQuoteNow(agentQuoteId))
+  const handleDeleteAgentQuoteNow = async (agentQuoteId: string) => {
     if (!selectedQuote) return
     if (!ensureQuoteIsEditable()) return
 
@@ -1635,7 +1723,8 @@ function PricingComparisonContent() {
     }
   }
 
-  const savePricingItem = async () => {
+  const savePricingItem = () => runExclusive('pricing-item', savePricingItemNow)
+  const savePricingItemNow = async () => {
     if (!selectedQuote) {
       toast.error('Selecciona una cotizacion primero')
       return
@@ -1643,8 +1732,21 @@ function PricingComparisonContent() {
 
     if (!ensureQuoteIsEditable()) return
 
-    if (!pricingForm.description) {
-      toast.error('La descripcion es obligatoria')
+    if (!pricingForm.description.trim()) {
+      toast.error('La descripción es obligatoria')
+      return
+    }
+
+    const newCost = Number(pricingForm.cost_amount || 0)
+    const newSale = Number(pricingForm.sale_amount || 0)
+    if (!(quantity > 0) || !Number.isFinite(newCost) || newCost < 0 || !Number.isFinite(newSale) || newSale < 0) {
+      toast.error('Revisa la cantidad (mayor a cero), el costo y la venta (no negativos).')
+      return
+    }
+
+    const existingCurrencies = getPricingCurrencies(pricingItems)
+    if (existingCurrencies.length > 0 && !existingCurrencies.includes(pricingForm.currency)) {
+      toast.error(`Las líneas de esta cotización están en ${existingCurrencies.join(', ')}. Agrega el cargo en la misma moneda.`)
       return
     }
 
@@ -1656,12 +1758,12 @@ function PricingComparisonContent() {
       {
         quotation_id: selectedQuote.id,
         item_type: pricingForm.item_type,
-        description: pricingForm.description,
-        cost_amount: Number(pricingForm.cost_amount || 0),
-        sale_amount: Number(pricingForm.sale_amount || 0),
+        description: pricingForm.description.trim(),
+        cost_amount: newCost,
+        sale_amount: newSale,
         quantity: quantity,
         taxable: pricingForm.taxable,
-        tax_rate: defaultTaxRate,
+        tax_rate: pricingForm.taxable ? defaultTaxRate : 0,
         tax_amount: taxAmount,
         total_amount: totalAmount,
         currency: pricingForm.currency,
@@ -1676,7 +1778,9 @@ function PricingComparisonContent() {
       return
     }
 
-    toast.success('Linea de pricing agregada')
+    toast.success('Línea de pricing agregada')
+    await recordChangeReason('Agregar cargo adicional', reason, selectedQuote.id)
+    if (selectedQuoteIdRef.current !== selectedQuote.id) return
 
     setPricingForm({
       item_type: 'Flete',
@@ -1747,7 +1851,7 @@ function PricingComparisonContent() {
           sale_amount: saleAmount,
           quantity: 1,
           taxable: miamiChargeForm.taxable,
-          tax_rate: defaultTaxRate,
+          tax_rate: miamiChargeForm.taxable ? defaultTaxRate : 0,
           tax_amount: taxAmount,
           total_amount: totalAmount,
           currency: 'USD',
@@ -1763,6 +1867,7 @@ function PricingComparisonContent() {
       }
 
       toast.success('Cargo operativo agregado')
+      await recordChangeReason('Agregar cargo operativo Miami', reason, selectedQuote.id)
       await createActivityLog({
         module: 'quotations',
         action: 'pricing_item_added',
@@ -1826,8 +1931,7 @@ function PricingComparisonContent() {
       return
     }
 
-    setSelectedQuote({
-      ...selectedQuote,
+    patchOpenQuote(selectedQuote.id, {
       peso_lbs: totalCargoLbs || null,
       peso_kg: totalCargoKg || null,
       volumen_ft3: totalCargoFt3 || null,
@@ -1851,6 +1955,25 @@ function PricingComparisonContent() {
     })
 
     await loadCargoLines()
+  }
+
+  /** Venta, ISV y total de una línea recalculada, respetando si la línea es gravable. */
+  const buildRecalculatedAmounts = (
+    line: { taxable?: boolean | null; tax_rate?: number | string | null; quantity?: number | string | null },
+    saleAmount: number
+  ) => {
+    const taxable = Boolean(line.taxable)
+    const taxRate = taxable
+      ? normalizeTaxRatePercent(line.tax_rate ?? defaultTaxRate)
+      : 0
+    const quantity = Number(line.quantity || 1)
+    const taxAmount = calculateTaxAmount(taxable, saleAmount * quantity, taxRate)
+    return {
+      sale_amount: saleAmount,
+      tax_rate: taxRate,
+      tax_amount: taxAmount,
+      total_amount: saleAmount * quantity + taxAmount,
+    }
   }
 
   const recalculateMiamiLclPricing = async () => {
@@ -1886,43 +2009,62 @@ function PricingComparisonContent() {
         )
       : 0
 
+    const freightLine = findMiamiFreightItem(pricingItems, 'miami_lcl')
+    if (!freightLine) {
+      toast.error('No se encontró la línea «Flete Miami LCL» de esta cotización.', {
+        description: 'Agrega el flete como cargo o regenera la cotización Miami antes de recalcular.',
+      })
+      return
+    }
+
     const { error: freightError } = await supabase
       .from('pricing_items')
       .update({
-        sale_amount: result.oceanFreight,
-        tax_amount: 0,
-        total_amount: result.oceanFreight,
+        ...buildRecalculatedAmounts(freightLine, result.oceanFreight),
         notes: `Recalculado: FT3 ${totalCargoFt3.toFixed(
           2
         )} / LBS ${totalCargoLbs.toFixed(0)}.`,
       })
+      .eq('id', freightLine.id)
       .eq('quotation_id', selectedQuote.id)
-      .eq('description', 'Flete Miami LCL')
+      .select('id')
+      .single()
 
     if (freightError) {
       toast.error('No se pudo recalcular el flete Miami LCL')
       return
     }
 
+    let bunkerMissing = false
     if (bunkerRule) {
-      const { error: bunkerError } = await supabase
-        .from('pricing_items')
-        .update({
-          sale_amount: bunkerAmount,
-          tax_amount: 0,
-          total_amount: bunkerAmount,
-          notes: `Recalculado: MAX(lbs x ${Number(
-            bunkerRule.rate_per_lbs || 0
-          )}, ft3 x ${Number(
-            bunkerRule.rate_per_ft3 || 0
-          )}, mínimo ${Number(bunkerRule.minimum_amount || 0)}).`,
-        })
-        .eq('quotation_id', selectedQuote.id)
-        .eq('rate_code', BUNKER_CODE)
+      const bunkerLine = pricingItems.find((item) => item.rate_code === BUNKER_CODE)
+      if (!bunkerLine) {
+        bunkerMissing = true
+      } else {
+        const { error: bunkerError } = await supabase
+          .from('pricing_items')
+          .update({
+            ...buildRecalculatedAmounts(bunkerLine, bunkerAmount),
+            notes: `Recalculado: MAX(lbs x ${Number(
+              bunkerRule.rate_per_lbs || 0
+            )}, ft3 x ${Number(
+              bunkerRule.rate_per_ft3 || 0
+            )}, mínimo ${Number(bunkerRule.minimum_amount || 0)}).`,
+          })
+          .eq('id', bunkerLine.id)
+          .eq('quotation_id', selectedQuote.id)
+          .select('id')
+          .single()
 
-      if (bunkerError) {
-        toast.error('No se pudo recalcular el Bunker')
-        return
+        if (bunkerError) {
+          // El flete ya quedó guardado: refrescar para no mostrar valores viejos.
+          toast.error('El flete Miami LCL se recalculó, pero el Bunker no se pudo actualizar.', {
+            description: 'La línea de Bunker conserva su valor anterior. Vuelve a recalcular o ajústala manualmente.',
+            duration: 15000,
+          })
+          await fetchPricingItems(selectedQuote.id)
+          return
+        }
       }
     } else {
       const { error: bunkerDeleteError } = await supabase
@@ -1932,12 +2074,22 @@ function PricingComparisonContent() {
         .eq('rate_code', BUNKER_CODE)
 
       if (bunkerDeleteError) {
-        toast.error('No se pudo quitar el Bunker desactivado')
+        toast.error('El flete Miami LCL se recalculó, pero no se pudo quitar el Bunker desactivado.', {
+          description: 'Elimina la línea de Bunker manualmente o vuelve a recalcular.',
+          duration: 15000,
+        })
+        await fetchPricingItems(selectedQuote.id)
         return
       }
     }
 
-    toast.success('Flete y Bunker recalculados')
+    if (bunkerMissing) {
+      toast.warning('Flete recalculado. La cotización no tiene línea de Bunker, así que no se actualizó.', {
+        description: 'Si corresponde, agrégalo como cargo.',
+      })
+    } else {
+      toast.success(bunkerRule ? 'Flete y Bunker recalculados' : 'Flete recalculado')
+    }
     await createActivityLog({
       module: 'quotations',
       action: 'miami_lcl_recalculated',
@@ -1969,18 +2121,26 @@ function PricingComparisonContent() {
     const result = calculateMiamiAir(weights.actualWeightKg, totalCargoCbm || Number(selectedQuote.volumen_cbm || 0), airRate, surchargeRules)
     const airFreight = result.freight
 
+    const airFreightLine = findMiamiFreightItem(pricingItems, 'miami_air')
+    if (!airFreightLine) {
+      toast.error('No se encontró la línea «Flete Miami Aéreo Consolidado» de esta cotización.', {
+        description: 'Agrega el flete como cargo o regenera la cotización Miami antes de recalcular.',
+      })
+      return
+    }
+
     const { error } = await supabase
       .from('pricing_items')
       .update({
-        sale_amount: airFreight,
-        tax_amount: 0,
-        total_amount: airFreight,
+        ...buildRecalculatedAmounts(airFreightLine, airFreight),
         notes: `Recalculado: KG facturable ${result.chargeableWeightKg.toFixed(
           2
         )} x tarifa USD ${airRate.toFixed(2)}.`,
       })
+      .eq('id', airFreightLine.id)
       .eq('quotation_id', selectedQuote.id)
-      .eq('description', 'Flete Miami Aéreo Consolidado')
+      .select('id')
+      .single()
 
     if (error) {
       toast.error('No se pudo recalcular el flete Miami Aéreo')
@@ -2004,7 +2164,8 @@ function PricingComparisonContent() {
     await fetchPricingItems(selectedQuote.id)
   }
 
-  const recalculateMiamiPricing = async () => {
+  const recalculateMiamiPricing = () => runExclusive('miami-recalc', recalculateMiamiPricingNow)
+  const recalculateMiamiPricingNow = async () => {
     if (!selectedQuote?.id) return
 
     if (selectedQuote.service_product === 'miami_lcl') {
@@ -2038,6 +2199,7 @@ function PricingComparisonContent() {
     }
 
     toast.success('Línea de cotización eliminada')
+    await recordChangeReason('Eliminar línea de cotización', reason, selectedQuote?.id)
     return true
   }
 
@@ -2082,10 +2244,23 @@ function PricingComparisonContent() {
     setEditingPricingItemForm(null)
   }
 
-  const updatePricingItem = async (item: any) => {
+  const updatePricingItem = (item: { id: string }) => runExclusive('pricing-item-update', () => updatePricingItemNow(item))
+  const updatePricingItemNow = async (item: any) => {
     if (!selectedQuote) return
     if (!editingPricingItemForm) return
     if (!ensureQuoteIsEditable()) return
+
+    const editedQuantity = Number(editingPricingItemForm.quantity)
+    const editedCost = Number(editingPricingItemForm.cost_amount || 0)
+    const editedSale = Number(editingPricingItemForm.sale_amount || 0)
+    if (!String(editingPricingItemForm.description || '').trim()) {
+      toast.error('La descripción es obligatoria')
+      return
+    }
+    if (!(editedQuantity > 0) || !Number.isFinite(editedCost) || editedCost < 0 || !Number.isFinite(editedSale) || editedSale < 0) {
+      toast.error('Revisa la cantidad (mayor a cero), el costo y la venta (no negativos).')
+      return
+    }
 
     const reason = await requestChangeReason('Modificar línea de cotización')
 
@@ -2122,6 +2297,8 @@ function PricingComparisonContent() {
 
     setEditingPricingItemId(null)
     setEditingPricingItemForm(null)
+    toast.success('Línea actualizada')
+    await recordChangeReason('Modificar línea de cotización', reason, selectedQuote.id)
 
     await fetchPricingItems(selectedQuote.id)
   }
@@ -2555,15 +2732,21 @@ function PricingComparisonContent() {
     return true
   }
 
-  const saveClientNotes = async () => {
+  const saveClientNotes = () => runExclusive('client-notes', saveClientNotesNow)
+  const saveClientNotesNow = async () => {
     if (!selectedQuote?.id) return
+
+    // Se capturan cotización y texto enviados: la respuesta puede llegar después
+    // de cambiar de cotización o de seguir escribiendo.
+    const quotationId = selectedQuote.id
+    const sentNotes = clientNotes
 
     const { data, error } = await supabase
       .from('quotations')
       .update({
-        client_notes: clientNotes,
+        client_notes: sentNotes,
       })
-      .eq('id', selectedQuote.id)
+      .eq('id', quotationId)
       .select('id, client_notes')
       .single()
 
@@ -2577,21 +2760,25 @@ function PricingComparisonContent() {
       return
     }
 
-    setClientNotes(data.client_notes || '')
-
-    setSelectedQuote((prev: any) =>
-      prev ? { ...prev, client_notes: data.client_notes } : prev
-    )
-
     setQuotations((prev) =>
       prev.map((quote) =>
-        quote.id === selectedQuote.id
+        quote.id === quotationId
           ? { ...quote, client_notes: data.client_notes }
           : quote
       )
     )
 
-    toast.success('Observaciones guardadas')
+    if (selectedQuoteIdRef.current === quotationId) {
+      patchOpenQuote(quotationId, { client_notes: data.client_notes })
+      // Solo normaliza el texto si el usuario no siguió editando mientras se guardaba.
+      setClientNotes((current) => (current === sentNotes ? data.client_notes || '' : current))
+    }
+
+    toast.success(
+      selectedQuoteIdRef.current === quotationId
+        ? 'Observaciones guardadas'
+        : `Observaciones guardadas en ${selectedQuote.quotation_number || 'la cotización anterior'}`
+    )
   }
 
   const saveCurrentPricingAsOption = async ({
@@ -2825,7 +3012,8 @@ function PricingComparisonContent() {
     }
   }
 
-  const approvePricingAfterCostReview = async () => {
+  const approvePricingAfterCostReview = () => runExclusive('approve', approvePricingAfterCostReviewNow)
+  const approvePricingAfterCostReviewNow = async () => {
     if (!selectedQuote) return
 
     if (!ensureQuoteIsEditable()) return
@@ -2898,7 +3086,8 @@ function PricingComparisonContent() {
     setCostReviewDialogOpen(true)
   }
 
-  const markAsSentToClient = async () => {
+  const markAsSentToClient = () => runExclusive('send', markAsSentToClientNow)
+  const markAsSentToClientNow = async () => {
     if (!selectedQuote) return
     if (!ensureQuoteIsEditable()) return
 
@@ -3005,6 +3194,21 @@ function PricingComparisonContent() {
 
   const totalProfit = totalSale - totalCost
   const profit = totalProfit
+
+  // Las líneas pueden venir en otra moneda (p. ej. DTHC del catálogo). Nunca se
+  // suman monedas distintas bajo una sola etiqueta.
+  const pricingCurrencies = getPricingCurrencies(pricingItems)
+  const hasMixedCurrencies = pricingCurrencies.length > 1
+  const summaryCurrency = pricingCurrencies[0] || 'USD'
+  const totalsByCurrency = pricingCurrencies.map((currency) => {
+    const items = pricingItems.filter(
+      (item) => ((item.currency || 'USD').trim().toUpperCase() || 'USD') === currency
+    )
+    const cost = items.reduce((sum, item) => sum + Number(item.cost_amount || 0) * Number(item.quantity || 1), 0)
+    const sale = items.reduce((sum, item) => sum + Number(item.sale_amount || 0) * Number(item.quantity || 1), 0)
+    const saleWithTax = items.reduce((sum, item) => sum + getPersistedPricingTotal(item), 0)
+    return { currency, cost, sale, saleWithTax, profit: sale - cost }
+  })
 
   const formatCurrency = (value: number) =>
     value.toLocaleString('en-US', {
@@ -3428,6 +3632,7 @@ const profitabilityColor =
     selectedQuote?.status === 'Perdida'
   const isPricingActionDisabled =
     !canManagePricing || isLockedQuote || selectedQuoteLoading
+  const clientNotesDirty = clientNotes !== (selectedQuote?.client_notes || '')
   const isAgentQuoteFormActionDisabled =
     !canManagePricing || selectedQuoteLoading
 
@@ -3686,8 +3891,7 @@ const profitabilityColor =
       return
     }
 
-    setSelectedQuote({
-      ...selectedQuote,
+    patchOpenQuote(selectedQuote.id, {
       insurance_cost_rate_percent: costRatePercent,
     })
 
@@ -3719,7 +3923,8 @@ const profitabilityColor =
     setApplyingCargoInsurance(false)
   }
 
-  const addOptionalClientRate = async (rate: ClientRate) => {
+  const addOptionalClientRate = (rate: ClientRate) => runExclusive(`optional-rate:${rate.rate_code}`, () => addOptionalClientRateNow(rate))
+  const addOptionalClientRateNow = async (rate: ClientRate) => {
     if (!selectedQuote) {
       toast.error('Selecciona una cotizacion primero')
       return
@@ -3796,37 +4001,48 @@ const profitabilityColor =
           options?.description ||
           'Esta cotizacion ya fue aprobada o enviada al cliente. Debes registrar el motivo del cambio para mantener trazabilidad.',
       })
-      setPendingPostApprovalAction(() => async () => {
-        const reason = postApprovalReasonRef.current.trim()
-
-        const { error } = await supabase.from('quotation_change_logs').insert([
-          {
-            quotation_id: selectedQuote.id,
-            change_type: changeType,
-            reason,
-            changed_by: profile?.id,
-          },
-        ])
-
-        if (error) {
-          throw error
-        }
-
-        await createActivityLog({
-          module: 'pricing',
-          action: 'post_approval_change',
-          entityType: 'quotation',
-          entityId: selectedQuote.id,
-          description: `Cambio posterior a aprobacion/envio: ${changeType}`,
-          metadata: {
-            reason,
-            changeType,
-          },
-        })
-      })
       setPostApprovalDialogOpen(true)
     })
+  }
 
+  /**
+   * Registra el motivo de un cambio posterior a la aprobación una vez aplicado
+   * el cambio. Antes se registraba al confirmar el diálogo y quedaba historial
+   * de cambios que luego fallaban o se cancelaban.
+   */
+  const recordChangeReason = async (
+    changeType: string,
+    reason: string | null | undefined,
+    quotationId = selectedQuote?.id
+  ) => {
+    const trimmedReason = (reason || '').trim()
+    if (!trimmedReason || !quotationId) return
+
+    const { error } = await supabase.from('quotation_change_logs').insert([
+      {
+        quotation_id: quotationId,
+        change_type: changeType,
+        reason: trimmedReason,
+        changed_by: profile?.id,
+      },
+    ])
+
+    if (error) {
+      toast.error('El cambio se aplicó, pero no se pudo registrar el motivo en el historial.', {
+        description: error.message,
+        duration: 15000,
+      })
+      return
+    }
+
+    await createActivityLog({
+      module: 'pricing',
+      action: 'post_approval_change',
+      entityType: 'quotation',
+      entityId: quotationId,
+      description: `Cambio posterior a aprobacion/envio: ${changeType}`,
+      metadata: { reason: trimmedReason, changeType },
+    })
   }
 
   const approveOperationalImpact = async (mode: OperationalSyncMode) => {
@@ -3851,7 +4067,6 @@ const profitabilityColor =
     setPostApprovalDialogOpen(false)
     setPostApprovalReason('')
     postApprovalReasonRef.current = ''
-    setPendingPostApprovalAction(null)
   }
 
   const cancelPostApprovalChange = () => {
@@ -3860,7 +4075,7 @@ const profitabilityColor =
     resetPostApprovalDialog()
   }
 
-  const confirmPostApprovalChange = async () => {
+  const confirmPostApprovalChange = () => {
     const reason = postApprovalReason.trim()
 
     if (!reason) {
@@ -3868,27 +4083,11 @@ const profitabilityColor =
       return
     }
 
-    if (!pendingPostApprovalAction) return
-
+    // Solo entrega el motivo; la acción lo registra cuando termina con éxito.
     postApprovalReasonRef.current = reason
-    setSavingPostApproval(true)
-
-    try {
-      await pendingPostApprovalAction()
-
-      toast.success('Cambio registrado correctamente')
-      postApprovalResolveRef.current?.(reason)
-      postApprovalResolveRef.current = null
-      resetPostApprovalDialog()
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'No se pudo registrar el cambio'
-      )
-      postApprovalResolveRef.current?.(null)
-      postApprovalResolveRef.current = null
-    } finally {
-      setSavingPostApproval(false)
-    }
+    postApprovalResolveRef.current?.(reason)
+    postApprovalResolveRef.current = null
+    resetPostApprovalDialog()
   }
 
   return (
@@ -3918,7 +4117,7 @@ const profitabilityColor =
                   disabled={selectedQuoteLoading}
                   onChange={(id) => {
                     const quote = quotations.find((q) => q.id === id)
-                    if (quote) handleSelectQuote(quote)
+                    if (quote) selectQuoteFromSearch(quote)
                   }}
                   placeholder="Buscar por cotizacion, cliente, origen o destino..."
                   className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
@@ -4656,13 +4855,15 @@ const profitabilityColor =
 
                             <button
                               onClick={saveAgentQuote}
-                              disabled={isAgentQuoteFormActionDisabled}
+                              disabled={isAgentQuoteFormActionDisabled || isBusy('agent-quote')}
                               className="flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                             >
                               <Save className="h-3.5 w-3.5" />
-                              {editingAgentQuoteId
-                                ? 'Actualizar Tarifa'
-                                : 'Guardar Tarifa'}
+                              {isBusy('agent-quote')
+                                ? 'Guardando…'
+                                : editingAgentQuoteId
+                                  ? 'Actualizar Tarifa'
+                                  : 'Guardar Tarifa'}
                             </button>
                           </div>
 
@@ -5368,11 +5569,11 @@ const profitabilityColor =
 
                             <button
                               onClick={savePricingItem}
-                              disabled={isPricingActionDisabled}
+                              disabled={isPricingActionDisabled || isBusy('pricing-item')}
                               className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                             >
                               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                              Agregar cargo
+                              {isBusy('pricing-item') ? 'Agregando…' : 'Agregar cargo'}
                             </button>
                           </div>
                         </div>
@@ -5384,7 +5585,7 @@ const profitabilityColor =
                                 Subtotal
                               </p>
                               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                                USD {subtotal.toFixed(2)}
+                                {pricingForm.currency} {formatCurrency(subtotal)}
                               </p>
                             </div>
 
@@ -5395,7 +5596,7 @@ const profitabilityColor =
                                 ISV
                               </p>
                               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                                USD {taxAmount.toFixed(2)}
+                                {pricingForm.currency} {formatCurrency(taxAmount)}
                               </p>
                             </div>
                           </div>
@@ -5405,7 +5606,7 @@ const profitabilityColor =
                               Total venta
                             </p>
                             <p className="text-xl font-bold text-slate-900 dark:text-white">
-                              USD {totalAmount.toFixed(2)}
+                              {pricingForm.currency} {formatCurrency(totalAmount)}
                             </p>
                           </div>
                         </div>
@@ -5494,13 +5695,14 @@ const profitabilityColor =
                               disabled={
                                 isPricingActionDisabled ||
                                 savingCargo ||
+                                isBusy('miami-recalc') ||
                                 !['miami_lcl', 'miami_air'].includes(
                                   selectedQuote.service_product
                                 )
                               }
                               onClick={recalculateMiamiPricing}
                             >
-                              Recalcular
+                              {isBusy('miami-recalc') ? 'Recalculando…' : 'Recalcular'}
                             </button>
                           </div>
                         </div>
@@ -5807,7 +6009,7 @@ const profitabilityColor =
                                   <button
                                     type="button"
                                     onClick={() => addOptionalClientRate(rate)}
-                                    disabled={isPricingActionDisabled || alreadyAdded}
+                                    disabled={isPricingActionDisabled || alreadyAdded || isBusy(`optional-rate:${rate.rate_code}`)}
                                     className={alreadyAdded ? 'text-right text-xs font-medium text-emerald-600 disabled:opacity-100 dark:text-emerald-400' : `${secondaryButtonClass} text-xs`}
                                   >
                                     {alreadyAdded ? 'Agregado' : 'Agregar'}
@@ -5984,12 +6186,12 @@ const profitabilityColor =
                                       className="border rounded px-2 py-1 text-sm w-full"
                                     />
                                   ) : (
-                                    `USD ${formatCurrency(item.cost_amount || 0)}`
+                                    `${currency} ${formatCurrency(item.cost_amount || 0)}`
                                   )}
                                 </td>
 
                                 <td className="p-2 text-sm">
-                                  USD {formatCurrency(displayCostSubtotal)}
+                                  {currency} {formatCurrency(displayCostSubtotal)}
                                 </td>
 
                                 <td className="p-2 text-sm">
@@ -6007,7 +6209,7 @@ const profitabilityColor =
                                       className="border rounded px-2 py-1 text-sm w-full"
                                     />
                                   ) : (
-                                    `USD ${formatCurrency(item.sale_amount)}`
+                                    `${currency} ${formatCurrency(item.sale_amount)}`
                                   )}
                                 </td>
 
@@ -6036,8 +6238,8 @@ const profitabilityColor =
 
                                 <td className="p-2 text-sm font-bold">
                                   {editingPricingItemId === item.id
-                                    ? `USD ${formatCurrency(displaySaleTotal)}`
-                                    : `USD ${formatCurrency(persistedTotal)}`
+                                    ? `${currency} ${formatCurrency(displaySaleTotal)}`
+                                    : `${currency} ${formatCurrency(persistedTotal)}`
                                   }
                                 </td>
 
@@ -6051,7 +6253,7 @@ const profitabilityColor =
                                         : 'text-yellow-600'
                                     }`}
                                   >
-                                    USD {formatCurrency(margin)}
+                                    {currency} {formatCurrency(margin)}
                                   </span>
                                   {displaySaleSubtotal > 0 && (
                                     <span className="block text-xs text-slate-400 dark:text-slate-500">
@@ -6065,10 +6267,10 @@ const profitabilityColor =
                                     <div className="flex gap-2">
                                       <button
                                         onClick={() => updatePricingItem(item)}
-                                        disabled={isPricingActionDisabled}
-                                        className="text-green-600 font-medium"
+                                        disabled={isPricingActionDisabled || isBusy('pricing-item-update')}
+                                        className="text-green-600 font-medium disabled:opacity-50"
                                       >
-                                        Guardar
+                                        {isBusy('pricing-item-update') ? 'Guardando…' : 'Guardar'}
                                       </button>
 
                                       <button
@@ -6143,14 +6345,19 @@ const profitabilityColor =
                     placeholder="Ej: Tarifas sujetas a espacio con naviera..."
                   />
 
-                  <div className="mt-4 flex max-w-2xl justify-end">
+                  <div className="mt-4 flex max-w-2xl items-center justify-end gap-3">
+                    {clientNotesDirty && (
+                      <span role="status" className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                        Cambios sin guardar
+                      </span>
+                    )}
                     <button
                       type="button"
                       className={primaryButtonClass}
                       onClick={saveClientNotes}
-                      disabled={isPricingActionDisabled}
+                      disabled={isPricingActionDisabled || !clientNotesDirty || isBusy('client-notes')}
                     >
-                      Guardar observaciones
+                      {isBusy('client-notes') ? 'Guardando…' : 'Guardar observaciones'}
                     </button>
                   </div>
                 </div>
@@ -6171,7 +6378,7 @@ const profitabilityColor =
 
                   <button
                     onClick={approvePricing}
-                    disabled={isPricingActionDisabled}
+                    disabled={isPricingActionDisabled || isBusy('approve')}
                     className="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
                   >
                     {isWonRepricing(selectedQuote.status, selectedQuote.repricing_return_status) &&
@@ -6181,10 +6388,10 @@ const profitabilityColor =
 
                   <button
                     onClick={markAsSentToClient}
-                    disabled={isPricingActionDisabled}
-                    className="rounded-xl bg-green-600 px-8 py-3 text-sm font-bold text-white transition hover:bg-green-700"
+                    disabled={isPricingActionDisabled || isBusy('send')}
+                    className="rounded-xl bg-green-600 px-8 py-3 text-sm font-bold text-white transition hover:bg-green-700 disabled:opacity-50"
                   >
-                    Marcar como Enviada al Cliente
+                    {isBusy('send') ? 'Registrando envío…' : 'Marcar como Enviada al Cliente'}
                   </button>
                 </div>
 
@@ -6194,18 +6401,34 @@ const profitabilityColor =
                   </CardHeader>
 
                   <CardContent className="space-y-4">
+                    {hasMixedCurrencies && (
+                      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+                        <p className="font-semibold">
+                          Las líneas mezclan monedas ({pricingCurrencies.join(', ')}). No se pueden sumar ni aprobar así.
+                        </p>
+                        <p className="mt-1">Deja todas las líneas en una sola moneda. Totales por moneda:</p>
+                        <ul className="mt-2 space-y-1">
+                          {totalsByCurrency.map((row) => (
+                            <li key={row.currency} className="tabular-nums">
+                              {row.currency}: costo {formatCurrency(row.cost)} · venta con ISV {formatCurrency(row.saleWithTax)} · profit {formatCurrency(row.profit)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {!hasMixedCurrencies && (
                     <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
                       <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50">
                       <p className="text-xs text-gray-500 dark:text-slate-400">Costo Base Sari</p>
                       <p className="text-xl font-bold dark:text-white">
-                        USD {formatCurrency(totalCost)}
+                        {summaryCurrency} {formatCurrency(totalCost)}
                       </p>
                       </div>
 
                       <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50">
                       <p className="text-xs text-gray-500 dark:text-slate-400">Venta Cliente (con ISV)</p>
                       <p className="text-xl font-bold dark:text-white">
-                        USD {formatCurrency(totalSaleWithTax)}
+                        {summaryCurrency} {formatCurrency(totalSaleWithTax)}
                       </p>
                       </div>
 
@@ -6216,7 +6439,7 @@ const profitabilityColor =
                           profit >= 0 ? 'text-green-600' : 'text-red-600'
                         }`}
                       >
-                        USD {formatCurrency(profit)}
+                        {summaryCurrency} {formatCurrency(profit)}
                       </p>
                       </div>
 
@@ -6290,8 +6513,9 @@ const profitabilityColor =
                       )}
                       </div>
                     </div>
+                    )}
 
-                    {fclContainerCommercialBreakdown.length > 0 && (
+                    {fclContainerCommercialBreakdown.length > 0 && !hasMixedCurrencies && (
                       <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/60 dark:bg-blue-950/20">
                         <div className="mb-3">
                           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -6684,10 +6908,18 @@ const profitabilityColor =
               <tfoot className="border-t-2 border-slate-300 bg-slate-50 font-bold dark:border-slate-700 dark:bg-slate-900">
                 <tr>
                   <td colSpan={4} className="px-3 py-2 text-right">Totales</td>
-                  <td className="px-3 py-2 text-right">USD {formatCurrency(totalCost)}</td>
-                  <td className="px-3 py-2 text-right">USD {formatCurrency(totalSale)}</td>
-                  <td className="px-3 py-2 text-right">USD {formatCurrency(totalTax)}</td>
-                  <td className="px-3 py-2 text-right">USD {formatCurrency(totalSaleWithTax)}</td>
+                  {hasMixedCurrencies ? (
+                    <td colSpan={4} className="px-3 py-2 text-right text-rose-700 dark:text-rose-300">
+                      Monedas mezcladas ({pricingCurrencies.join(', ')}): no se suman
+                    </td>
+                  ) : (
+                    <>
+                      <td className="px-3 py-2 text-right">{summaryCurrency} {formatCurrency(totalCost)}</td>
+                      <td className="px-3 py-2 text-right">{summaryCurrency} {formatCurrency(totalSale)}</td>
+                      <td className="px-3 py-2 text-right">{summaryCurrency} {formatCurrency(totalTax)}</td>
+                      <td className="px-3 py-2 text-right">{summaryCurrency} {formatCurrency(totalSaleWithTax)}</td>
+                    </>
+                  )}
                 </tr>
               </tfoot>
             </table>
@@ -6703,7 +6935,7 @@ const profitabilityColor =
             </button>
             <button
               type="button"
-              disabled={fclQuantityReview.length > 0}
+              disabled={fclQuantityReview.length > 0 || isBusy('approve')}
               onClick={async () => {
                 setCostReviewDialogOpen(false)
                 await approvePricingAfterCostReview()
@@ -6806,15 +7038,15 @@ const profitabilityColor =
 
             <button
               type="button"
-              disabled={!profitabilityReason.trim()}
-              onClick={async () => {
+              disabled={!profitabilityReason.trim() || isBusy('approve')}
+              onClick={() => runExclusive('approve', async () => {
                 if (!pendingApprovePricing) return
                 await pendingApprovePricing()
                 setProfitabilityDialogOpen(false)
                 setProfitabilityReason('')
                 profitabilityReasonRef.current = ''
                 setPendingApprovePricing(null)
-              }}
+              })}
               className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               Aprobar con justificación
@@ -7115,8 +7347,8 @@ const profitabilityColor =
 
           <div className="space-y-3">
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-              Toda modificacion posterior quedara registrada en el historial de
-              actividad.
+              El motivo quedará registrado en el historial cuando el cambio se
+              aplique correctamente.
             </div>
 
             <textarea
@@ -7142,11 +7374,11 @@ const profitabilityColor =
 
             <button
               type="button"
-              disabled={savingPostApproval}
+              disabled={!postApprovalReason.trim()}
               onClick={confirmPostApprovalChange}
               className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
             >
-              {savingPostApproval ? 'Registrando...' : 'Guardar cambio'}
+              Continuar
             </button>
           </div>
         </DialogContent>
@@ -7225,53 +7457,22 @@ const profitabilityColor =
         }}
       />
 
-      {deleteAgentQuoteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-slate-950">
-              Eliminar tarifa de agente
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Se eliminará permanentemente la cotización recibida del proveedor.
-            </p>
-
-            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Proveedor:
-              </p>
-              <p className="mt-1 text-sm font-semibold text-slate-950">
-                {agentQuotePendingDelete?.agente_nombre ||
-                  agentQuotePendingDelete?.agent_name ||
-                  agentQuotePendingDelete?.agent ||
-                  'Proveedor sin nombre'}
-              </p>
-            </div>
-
-            <p className="mt-4 text-sm text-slate-500">
-              Esta acción no se puede deshacer.
-            </p>
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                className={secondaryButtonClass}
-                onClick={() => setDeleteAgentQuoteId(null)}
-              >
-                Cancelar
-              </button>
-
-              <button
-                type="button"
-                className="rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700"
-                onClick={() => handleDeleteAgentQuote(deleteAgentQuoteId)}
-              >
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={deleteAgentQuoteId !== null}
+        onOpenChange={(open) => { if (!open) setDeleteAgentQuoteId(null) }}
+        title="Eliminar tarifa de agente"
+        description={`Se eliminará permanentemente la tarifa de ${
+          agentQuotePendingDelete?.agente_nombre ||
+          agentQuotePendingDelete?.agent_name ||
+          agentQuotePendingDelete?.agent ||
+          'proveedor sin nombre'
+        }. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar tarifa"
+        danger
+        onConfirm={() => {
+          if (deleteAgentQuoteId) void handleDeleteAgentQuote(deleteAgentQuoteId)
+        }}
+      />
     </>
   )
 }
