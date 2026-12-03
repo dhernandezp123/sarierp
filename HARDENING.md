@@ -15633,3 +15633,103 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   ni datos reales. Los ajustes locales de tabla comparativa no sustituyen el
   catálogo central y deben distinguirse del cargo aplicado en Pricing.
 - Commit: pendiente; no se creó commit ni se hizo push.
+
+### 03/12/2026 - UX-DTHC-CATALOG-01 - UX del catálogo DTHC por naviera
+
+- Estado: implementado y validado localmente; sin commit ni despliegue. Depende de
+  FLOW-081 (misma migración y RPC; este cambio no toca SQL ni RLS).
+- Cambio: la tarjeta se movió después de «Tipos de contenedor» y adopta el patrón
+  de la página (encabezado con etiqueta, métricas Vigentes/Por vencer/Sin
+  cobertura, formulario 360 px a la izquierda y tabla a la derecha). Formulario con
+  título según modo (nueva/editar/renovar), fila resaltada y scroll al editar,
+  errores por campo, moneda USD/HNL en selector, interruptor «Activa», fecha de
+  inicio prellenada con hoy y puertos limitados a tipo «Puerto» con país.
+  Tabla con columnas separadas, `CarrierBadge`, montos a la derecha, estado de
+  vigencia calculado (Vigente, Por vencer ≤15 días, Próxima, Vencida, Inactiva),
+  filtros por naviera/contenedor/estado, `TableSkeleton`, `EmptyState` y acción
+  «Renovar» que propone la vigencia siguiente con la misma duración.
+  Nueva cuadrícula de cobertura naviera × contenedor (FCL) a la fecha: vigente
+  general, por vencer, solo algunos puertos o sin tarifa; una celda sin
+  cobertura abre el formulario prellenado y una cubierta filtra la tabla.
+- Archivos: `src/components/pricing/CarrierDthcCatalog.tsx`,
+  `src/lib/carrier-dthc.ts` (estado, validación, renovación y cobertura),
+  `tests/carrier-dthc.test.mjs`, `src/app/(protected)/catalogs/page.tsx`,
+  `HARDENING.md`. SQL: ninguno.
+- Validaciones: `npx tsc --noEmit` OK; `npm run check:finance-ui` OK; `npm test`
+  763/763 (4 nuevas del helper DTHC). ESLint dirigido: sin hallazgos en los
+  archivos nuevos; persiste el error previo `react-hooks/set-state-in-effect` en
+  `catalogs/page.tsx` (carga inicial), no introducido por este cambio.
+- Límites: la cobertura es informativa y replica la prioridad de la RPC sin
+  sustituirla (no evalúa la naviera por nombre ni el puerto de cada cotización).
+  No se verificó visualmente en navegador autenticado ni en 390/768 px.
+- Pendiente: revisión visual en Trial con datos reales (incluido modo oscuro y
+  móvil) junto con el UAT de FLOW-081.
+- Commit: pendiente.
+
+### 03/12/2026 - UX-CATALOGS-01 - Catálogos: altas sin sobrescritura, accesibilidad y edición de países/puertos
+
+- Estado: implementado y validado localmente; sin commit ni despliegue. Sin SQL.
+- Integridad (corregido): Navieras, Productos/servicios y Cargos por cliente
+  guardaban con `upsert` sobre la llave `(tenant_id, code|value)`; un alta con
+  código existente reemplazaba en silencio el registro anterior y mostraba
+  «agregado». Ahora alta = `insert` (23505 → «Ya existe … con código X») y
+  edición = `update ... eq(code).select().single()` (sin filas → mensaje de
+  permiso/no encontrado).
+- Flujos: Países y Puertos se cargan con inactivos y ahora pueden editarse y
+  activarse/desactivarse (las políticas `*_update_pricing` ya lo permitían).
+  Guardado con estado y bloqueo de doble envío en todos los formularios
+  (antes País/Puerto podían duplicar la petición). Interruptores de las tablas
+  optimistas con bloqueo por fila y reversión al fallar; Navieras ya no recarga
+  todo ni queda sin confirmación. Selector de cargo opcional sin «Origen»
+  duplicado. «Orden» vacío usa 100 y 0 se respeta (`parseSortOrder`).
+  Errores de Supabase traducidos (`catalogErrorMessage`: duplicado, permiso,
+  sin filas, relación; excepciones P0001 conservan su texto en español).
+  Errores de carga agrupados en un solo aviso.
+- UX/UI y accesibilidad: `SectionNav` con anclas por sección; enlace «Tipos de
+  proveedores» movido al encabezado; `ToggleSwitch` (botón con teclado y
+  aria-label) en lugar del `<span role="switch">` local; etiquetas con
+  `FormField` en todos los formularios; formularios con `onSubmit` (Enter
+  guarda); esqueleto de carga y estado vacío/sin resultados en todas las tablas
+  (las recargas tras guardar ya no muestran esqueleto); fila en edición
+  resaltada y scroll al formulario; buscador en Navieras, Países y Puertos y
+  filtro por tipo en Puertos; tipo de naviera en español, campo «Orden» y vista
+  previa del badge; sugerencias (datalist) para categorías de contenedor y
+  categoría/unidad de cargos; encabezados homogéneos en Países y Puertos.
+  DTHC ofrece solo puertos activos de tipo «Puerto» (conserva el seleccionado).
+- Archivos: `src/app/(protected)/catalogs/page.tsx`, `src/lib/catalog-errors.ts`,
+  `tests/catalog-errors.test.mjs`, `src/components/pricing/CarrierDthcCatalog.tsx`,
+  `HARDENING.md`.
+- Validaciones: `npx tsc --noEmit` OK; ESLint de los archivos tocados sin
+  hallazgos (se resolvió el `react-hooks/set-state-in-effect` previo);
+  `npm run check:finance-ui` OK; `npm test` 765/765 (2 nuevas).
+- Riesgos/límites: no verificado visualmente en navegador autenticado (claro,
+  oscuro, 390/768 px). Renombrar un puerto o país no cambia cotizaciones
+  existentes (guardan el nombre como texto); desactivarlo solo lo quita de las
+  sugerencias de cotizaciones nuevas/editadas. No se revisaron datos ya
+  sobrescritos por el `upsert` anterior; si hubo altas con código repetido, el
+  registro original no es recuperable desde la aplicación.
+- Pendiente: revisión visual en Trial y Fase C (separar secciones en
+  componentes de `src/components/catalogs/`).
+- Commit: pendiente.
+
+### 03/12/2026 - UX-CATALOGS-02 - Catálogos: separación por componentes (Fase C)
+
+- Estado: implementado y validado localmente; sin commit ni despliegue. Sin SQL.
+  Refactor sin cambios funcionales respecto a UX-CATALOGS-01.
+- Cambio: `catalogs/page.tsx` pasó de ~1,300 a 120 líneas y solo carga los datos
+  compartidos (DTHC usa navieras, contenedores y puertos; Puertos usa países).
+  Cada sección vive en `src/components/catalogs/` con su formulario, edición,
+  búsqueda y visibilidad: `CarrierCatalogSection`, `ContainerTypesSection`,
+  `ServiceProductsSection`, `ClientRateCatalogSection`, `CountriesSection`,
+  `PortsSection`. Piezas comunes en `catalog-ui.tsx` (encabezado, acciones,
+  interruptores, buscador, fila vacía, clases) y tipos en `types.ts`.
+  `useRowToggles` reemplaza el estado de interruptores de la página y bloquea
+  por fila con una ref síncrona (no depende de cuándo React ejecuta el updater).
+- Archivos: `src/app/(protected)/catalogs/page.tsx`, `src/components/catalogs/*`,
+  `src/lib/catalog-errors.ts` (exporta `DbError`), `HARDENING.md`.
+- Validaciones: `npx tsc --noEmit` OK; ESLint de página, `src/components/catalogs`,
+  DTHC y libs sin hallazgos; `npm run check:finance-ui` OK; `npm test` 765/765;
+  `npm run build` OK (`/catalogs` compilada).
+- Riesgos/límites: no verificado visualmente en navegador autenticado; mismo
+  pendiente de revisión en Trial que UX-CATALOGS-01 y UX-DTHC-CATALOG-01.
+- Commit: pendiente.
