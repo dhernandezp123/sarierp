@@ -15811,9 +15811,10 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - FLOW-082 - Comparativo de Pricing: selección estable, guardado y auditoría
 
-- Estado: implementado en rama de revisión `fix/pricing-comparison-flow-082`
-  (rebasada sobre `main` 53cea7f: commits 20c719c y 86a7629); sin merge ni
-  despliegue. Sin SQL. Fase A de la revisión de `/pricing-comparison` (UX visual y división del
+- Estado: publicado en Production el 03/12/2026 (commits 20c719c y 86a7629,
+  integrados con FLOW-083 en `main` 71cbf61 por fast-forward; deployment
+  Vercel 8269920849 success). Publicado por decisión del usuario sin el UAT con
+  sesión que estaba pendiente; ese UAT sigue abierto. Sin SQL. Fase A de la revisión de `/pricing-comparison` (UX visual y división del
   componente quedan para una fase aparte).
 - Selección y notas (prioridad 1): al entrar con `?quotation=A`/`?quoteId=A` y
   elegir B en el buscador, cualquier guardado volvía a A porque
@@ -15895,8 +15896,11 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - FLOW-083 - Guardado atómico de tarifas de agente (RPC save_agent_quote)
 
-- Estado: SQL aplicado en Production el 03/12/2026 y verificado; frontend sin
-  publicar (la RPC no se usa hasta integrar FLOW-082 + FLOW-083 en `main`). Rama `feat/atomic-agent-quote-save` rebasada sobre `main` 53cea7f
+- Estado: publicado en Production el 03/12/2026: SQL aplicado y verificado, y
+  frontend integrado con FLOW-082 en `main` 71cbf61 por fast-forward (deployment
+  Vercel 8269920849 success; smoke sin sesión `/` y `/login` 200,
+  `/pricing-comparison` redirige a login). Desde ahora `main` y la base de
+  Production están alineados en `20261203160000`. UAT con sesión pendiente. Rama `feat/atomic-agent-quote-save` rebasada sobre `main` 53cea7f
   (incluye SEC-027 aplicada) y apilada sobre FLOW-082 (20c719c, 86a7629).
 - Problema: guardar una tarifa desde el comparativo eran varias operaciones del
   navegador (insertar/actualizar tarifa, actualizar cotización si estaba
