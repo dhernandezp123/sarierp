@@ -15759,9 +15759,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - SEC-027 - Autorización de replace_agent_quote_container_rates
 
-- Estado: migración preparada, ensayada y paquete de Production generado en rama
-  `fix/agent-rate-breakdown-authorization`. Pendiente: respaldo, aplicación en
-  Production y verificación posterior. Sin cambios de frontend.
+- Estado: aplicado en Production el 03/12/2026 y verificado. Sin cambios de
+  frontend. UAT autenticado pendiente (guardar desglose como Pricing).
 - Hallazgo: `replace_agent_quote_container_rates(uuid,jsonb)` es `security
   definer` y solo exigía `can_select_quotation`. Saltaba los guards RLS de
   escritura del desglose: un usuario que solo consulta la cotización (p. ej.
@@ -15795,8 +15794,17 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   disponible; se ensayó en el stack local activo con rollback.
 - Recuperación: si fuera necesario, volver a crear la función con
   `can_select_quotation` (cuerpo de `20260813140000`); no borrar historial.
-- Pendiente: respaldo cifrado previo, aplicación con `npx supabase db query
-  --linked -f .ua/intermediate/sec027-production-release.sql`, postflight y
-  merge de la rama en `main`. FLOW-083 se rebasará sobre este cambio sin volver a
-  definir la función.
-- Commit: pendiente.
+- Release Production (`fwspgdzvlbtbgiupvrzo`), autorizado por el usuario:
+  respaldo cifrado `sarierp-backups` run 47204045218 (success). Preflight:
+  ambiente production, 199 migraciones, última `20261203120000`, función en
+  versión anterior, desglose 559 filas (md5 `d0cd0c9a7b3f9cbde6c793e100d2f321`).
+  Aplicado con `npx supabase db query --linked -f
+  .ua/intermediate/sec027-production-release.sql` (manifiesto verificado contra
+  la migración versionada). Postflight: 200 migraciones, última
+  `20261203150000`, SHA-256 registrado igual al manifiesto; la función usa
+  `can_write_agent_quote` y no `can_select_quotation`; security definer; sin
+  EXECUTE anon, con EXECUTE authenticated; desglose 559 filas con el mismo md5.
+  No se repitió en Production la escritura de prueba como Ventas.
+- Pendiente: UAT autenticado (Pricing guarda una tarifa FCL con desglose).
+  FLOW-083 se rebasará sobre este cambio sin volver a definir la función.
+- Commit: 5cc4102 (funcional); integrado en `main` por fast-forward.
