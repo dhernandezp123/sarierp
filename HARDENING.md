@@ -15812,7 +15812,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 ### 03/12/2026 - FLOW-082 - Comparativo de Pricing: selección estable, guardado y auditoría
 
 - Estado: implementado en rama de revisión `fix/pricing-comparison-flow-082`
-  (commits 0ada8f9 y siguiente); sin merge ni despliegue. Sin SQL. Fase A de la revisión de `/pricing-comparison` (UX visual y división del
+  (rebasada sobre `main` 53cea7f: commits 20c719c y 86a7629); sin merge ni
+  despliegue. Sin SQL. Fase A de la revisión de `/pricing-comparison` (UX visual y división del
   componente quedan para una fase aparte).
 - Selección y notas (prioridad 1): al entrar con `?quotation=A`/`?quoteId=A` y
   elegir B en el buscador, cualquier guardado volvía a A porque
@@ -15894,9 +15895,9 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - FLOW-083 - Guardado atómico de tarifas de agente (RPC save_agent_quote)
 
-- Estado: implementado y validado en stack local con rollback, en rama
-  `feat/atomic-agent-quote-save` (apilada sobre `fix/pricing-comparison-flow-082`).
-  Sin aplicar en Production ni desplegar. Requiere release SQL coordinado.
+- Estado: release SQL preparado y ensayado; sin aplicar en Production ni
+  desplegar. Rama `feat/atomic-agent-quote-save` rebasada sobre `main` 53cea7f
+  (incluye SEC-027 aplicada) y apilada sobre FLOW-082 (20c719c, 86a7629).
 - Problema: guardar una tarifa desde el comparativo eran varias operaciones del
   navegador (insertar/actualizar tarifa, actualizar cotización si estaba
   seleccionada, reemplazar desglose por contenedor, registrar motivo y
@@ -15923,7 +15924,29 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   la transición inalcanzable y el registro de motivo/actividad del navegador.
 - Archivos: `supabase/migrations/20261203160000_atomic_agent_quote_save.sql`,
   `supabase/tests/atomic_agent_quote_save.sql`, `scripts/validate-audit-sql.mjs`,
+  `scripts/prepare-agent-quote-save-release.mjs`,
   `src/app/(protected)/pricing-comparison/page.tsx`, `HARDENING.md`.
+- Preparación del release (03/12/2026): preflight de solo lectura en Production:
+  200 migraciones, última `20261203150000`; `save_agent_quote` ausente; SEC-027
+  aplicada; 697 tarifas, 559 filas de desglose, 307 registros de cambio. Paquete
+  `node scripts/prepare-agent-quote-save-release.mjs` →
+  `.ua/intermediate/flow083-production-release.sql` (sha256 de la fuente
+  `4ee82e4649ac7d7ce5215e71927432f0e3108c1524c38a2bdddddf8b61c101b9`, versión
+  previa esperada `20261203150000`). Una transacción: bloqueo consultivo; guardas
+  de ambiente, tenant, última versión, ausencia de la RPC, SEC-027 aplicada y
+  funciones de autorización; migración; registro de la fuente; verificación de
+  security definer, EXECUTE (sin anon; authenticated y service_role), SEC-027
+  intacta y tarifas/desglose/historial sin cambios (conteo y huella); recarga
+  de PostgREST. Ensayo en `sarierp_gerencia20261104` con SEC-027 antepuesta en la
+  misma transacción (estado equivalente a Production; `aud01` no disponible):
+  sin SEC-027 se detiene; con ella aplica y verifica; un segundo intento se
+  detiene («FLOW-083 ya aplicado»); la suite pasa sobre el resultado del
+  paquete; el paquete real se detiene en «Destino no es Production»; sin
+  persistencia. Con ambas migraciones pasan también
+  `agent_quote_container_rates_authorization.sql`,
+  `aud01_pricing_write_permissions.sql`, `agent_quote_internal_notes.sql` y
+  `fcl_initial_agent_selection.sql`. Rama: `tsc`, `lint:ci` (0 regresiones),
+  `npm test` 769/769, `check:finance-ui` y `build` OK.
 - Validaciones: migración + suite nueva en `sarierp_gerencia20261104` dentro de
   transacción con rollback: alta con desglose, 10 rechazos sin filas residuales,
   edición de seleccionada con motivo (cotización, historial y actividad), fallo
@@ -15935,11 +15958,14 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   falla igual sin la migración («Usa la acción de transición…»; no está en el
   runner): preexistente, fuera de alcance. `npx tsc --noEmit` OK; `lint:ci` 0
   regresiones; `npm test` 769/769; `check:finance-ui` OK; `npm run build` OK.
-- Pendiente: (1) release SQL según el flujo de Production: paquete con guardas,
-  ensayo en stack aislado, respaldo cifrado previo, aplicación y postflight;
-  publicar SQL antes que el frontend (el frontend llama la RPC nueva). (2) UAT
+- Pendiente: (1) UAT con sesión de FLOW-082 antes de publicar (el frontend de
+  FLOW-083 va apilado sobre FLOW-082). (2) Publicación coordinada: repetir
+  preflight, respaldo cifrado, aplicar el paquete, postflight, y solo después
+  integrar FLOW-082 + FLOW-083 en `main` por fast-forward (el frontend llama la
+  RPC nueva; el frontend actual de `main` no la usa, así que aplicar el SQL antes
+  no afecta a Production). (3) UAT
   autenticado: alta FCL multicontenedor, edición de tarifa seleccionada con
   motivo, error forzado sin residuos visibles, aéreo consolidado sin desglose.
   (3) Otras acciones del comparativo siguen registrando el motivo por separado y
   el recálculo Miami LCL no es atómico (FLOW-082).
-- Commit: pendiente.
+- Commit: f7dd5c7 y 356ff3a (tras rebase) más el commit de esta preparación.
