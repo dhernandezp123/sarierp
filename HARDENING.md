@@ -15895,8 +15895,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 03/12/2026 - FLOW-083 - Guardado atómico de tarifas de agente (RPC save_agent_quote)
 
-- Estado: release SQL preparado y ensayado; sin aplicar en Production ni
-  desplegar. Rama `feat/atomic-agent-quote-save` rebasada sobre `main` 53cea7f
+- Estado: SQL aplicado en Production el 03/12/2026 y verificado; frontend sin
+  publicar (la RPC no se usa hasta integrar FLOW-082 + FLOW-083 en `main`). Rama `feat/atomic-agent-quote-save` rebasada sobre `main` 53cea7f
   (incluye SEC-027 aplicada) y apilada sobre FLOW-082 (20c719c, 86a7629).
 - Problema: guardar una tarifa desde el comparativo eran varias operaciones del
   navegador (insertar/actualizar tarifa, actualizar cotización si estaba
@@ -15958,6 +15958,24 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   falla igual sin la migración («Usa la acción de transición…»; no está en el
   runner): preexistente, fuera de alcance. `npx tsc --noEmit` OK; `lint:ci` 0
   regresiones; `npm test` 769/769; `check:finance-ui` OK; `npm run build` OK.
+- Release SQL Production (`fwspgdzvlbtbgiupvrzo`), autorizado por el usuario:
+  preflight igual al de la preparación (200 migraciones, última
+  `20261203150000`, RPC ausente, SEC-027 aplicada, 697 tarifas md5
+  `af2cb9c19996b6f7cd4f0946f6010fdc`, 559 filas de desglose, 307 registros de
+  cambio). Respaldo cifrado `sarierp-backups` run 47208208504 (success).
+  Manifiesto y paquete verificados contra la migración versionada. Aplicado con
+  `npx supabase db query --linked -f .ua/intermediate/flow083-production-release.sql`.
+  Postflight: 201 migraciones, última `20261203160000`, SHA-256 registrado igual
+  al manifiesto; `save_agent_quote` security definer, sin EXECUTE anon, con
+  EXECUTE authenticated y service_role; SEC-027 intacta; tarifas, desglose e
+  historial sin cambios (conteos y huella iguales).
+- Atención: Production queda con `20261203160000` aplicada mientras `main` no
+  contiene esa migración hasta integrar esta rama. Cualquier migración nueva
+  desde `main` debe usar una versión posterior y su paquete debe esperar
+  `20261203160000` como versión previa.
+- Recuperación: el frontend de `main` no llama la RPC; si hiciera falta,
+  `drop function public.save_agent_quote(uuid,uuid,jsonb,jsonb,text,text)` sin
+  tocar SEC-027 ni el historial de migraciones.
 - Pendiente: (1) UAT con sesión de FLOW-082 antes de publicar (el frontend de
   FLOW-083 va apilado sobre FLOW-082). (2) Publicación coordinada: repetir
   preflight, respaldo cifrado, aplicar el paquete, postflight, y solo después
@@ -15968,4 +15986,5 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   motivo, error forzado sin residuos visibles, aéreo consolidado sin desglose.
   (3) Otras acciones del comparativo siguen registrando el motivo por separado y
   el recálculo Miami LCL no es atómico (FLOW-082).
-- Commit: f7dd5c7 y 356ff3a (tras rebase) más el commit de esta preparación.
+- Commit: f7dd5c7 y 356ff3a (tras rebase), b64c596 (preparación) y el registro
+  de esta aplicación.
