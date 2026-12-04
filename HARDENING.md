@@ -2,7 +2,8 @@
 
 ### 04/12/2026 - UX-A11Y-TRUTH-01 - Teclado, etiquetas, errores visibles y fechas (revisión unslop-anything)
 
-- Estado: implementado y validado localmente. Commit, publicación y UAT autenticada con teclado y lector de pantalla pendientes.
+- Estado: publicado en Production el 04/12/2026, commit funcional `bc66cec`. UAT autenticada con teclado y lector de pantalla pendiente.
+- Publicación: Vercel deployment GitHub `8294652162`, entorno Production, estado success. Quality [47402829313](https://github.com/dhernandezp123/sarierp/actions/runs/47402829313): application y database aprobados. Environment parity `47402829223` falló igual que en los commits anteriores; son diferencias conocidas entre Production y Trial, no relacionadas. Smoke sin sesión en sari.forwarders.app: `/login` 200; `/dashboard` 307 hacia login. Sin SQL.
 - Origen: revisión `unslop-anything` del repo completo (`.unslop-anything/visits/2026-12-04-1137-erp-app.md`). Puntuación 16/24. Se aplicaron los puntos 1 a 4 del reporte.
 - **1. Críticos de teclado y foco:**
   - Miami → Embarques: la selección de paquetes usaba filas clicables con iconos que imitaban un checkbox. Ahora usa `<input type="checkbox">` reales con nombre ("Seleccionar paquete WH…" y "Seleccionar todos los paquetes visibles").
