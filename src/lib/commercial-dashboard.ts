@@ -2,6 +2,27 @@ import { calendarDaysUntil, parseDateValue, toDateInputValue } from './format'
 
 export const openCommercialStatuses = ['Pendiente de Fijar Precios', 'Pricing Aprobado', 'Enviada al Cliente']
 
+type SelectedRateHolder = {
+  status: string | null
+  agent_quotes?: { valid_until: string | null; is_selected: boolean }[] | null
+}
+
+/** Días hasta el vencimiento de la tarifa seleccionada; negativo si ya venció. */
+export function selectedRateDaysLeft(quote: SelectedRateHolder, today = new Date()) {
+  const validUntil = quote.agent_quotes?.find((rate) => rate.is_selected)?.valid_until
+  return validUntil ? calendarDaysUntil(validUntil, today) : null
+}
+
+/**
+ * Tarifa seleccionada vencida o por vencer dentro de la ventana, solo en
+ * cotizaciones abiertas. Ganadas y perdidas ya cerraron con su tarifa.
+ */
+export function hasExpiringSelectedRate(quote: SelectedRateHolder, windowDays = 7, today = new Date()) {
+  if (!openCommercialStatuses.includes(quote.status || '')) return false
+  const days = selectedRateDaysLeft(quote, today)
+  return days !== null && days <= windowDays
+}
+
 export function isInCreationPeriod(createdAt: string | null, from: string, to: string) {
   if (from && to && from > to) return false
   if (!from && !to) return true

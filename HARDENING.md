@@ -1,5 +1,15 @@
 # Sari Express ERP — Hardening y Trial
 
+### 04/12/2026 - UX-DASHBOARD-PRIORIDADES-02 - Panel "Requiere atención" y tarifas solo abiertas
+
+- Estado: implementado y validado localmente. Commit, publicación y revisión visual autenticada en escritorio (1440 px) y móvil (390 px) pendientes.
+- Origen: revisión visual de UX-DASHBOARD-PRIORIDADES-01 en Production con rol Admin. Problemas: los contadores eran botones secundarios con etiqueta y número pegados ("Pendientes de pricing3") y el ícono saltaba de línea; la lista aparecía antes que los totales, con la flecha a todo el ancho; el título "Pendientes de todos los períodos" describía el filtro y no la acción. "Tarifas vencidas o por vencer" incluía cotizaciones **Ganadas** y tarifas vencidas hace meses (77 en Production). Por eso el Admin veía como prioridad "FRIOPARTES · Ganada · Venció hace 166 días", que no requiere acción.
+- Regla (decisión del usuario, 04/12/2026): la cola de tarifas cuenta solo cotizaciones abiertas (`Pendiente de Fijar Precios`, `Pricing Aprobado`, `Enviada al Cliente`) cuya tarifa seleccionada venció o vence en siete días. Ganadas, perdidas y borradores quedan fuera. Sin ventana inferior de antigüedad.
+- Cambio visual: el panel se llama "Requiere atención". Primero muestra cuatro tarjetas con número grande, etiqueta y aclaración; tarifas y tareas vencidas se resaltan en ámbar cuando superan cero. Debajo aparece "Próximos a atender" con cliente, referencia, badge de estado y motivo alineado: tarifa, sin respuesta o sin precio aprobado. El orden por rol y el límite de tres expedientes no cambian.
+- Archivos: `src/app/(protected)/dashboard/page.tsx`, `src/lib/commercial-dashboard.ts` (`selectedRateDaysLeft`, `hasExpiringSelectedRate`) y `tests/commercial-dashboard.test.mjs`. SQL: ninguno.
+- Validaciones: 770/770 pruebas, incluido el nuevo caso de tarifas solo abiertas: Ganada, Perdida, Borrador, tarifa no seleccionada, límite de 7 días y lista sin tarifas. También pasaron `npx tsc --noEmit`, ESLint dirigido, `check:finance-ui`, `npm run build` (134/134 páginas) y `git diff --check`.
+- Riesgos / pendiente: el contador de tarifas en Production bajará porque excluye Ganadas. Se debe comunicar a Admin y Pricing. Falta revisar con sesión real el modo oscuro y el ajuste de filas en móvil.
+
 ### 02/12/2026 - SEC-SCAN-20261202 - Impresión, aislamiento y recuperación
 
 - Escaneo Standard de Codex Security `9a46b829-6802-4006-b926-263bcdfb225b`. Estado de los cinco hallazgos: parche local, con verificación de SQL, UAT y despliegue pendientes según el flujo. Hash del parche pendiente.

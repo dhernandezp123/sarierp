@@ -11,12 +11,13 @@ import {
   Target,
   Trash2,
   ArrowUpRight,
+  ChevronRight,
   Clock3,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useUser } from '@/src/hooks/useUser'
 import { calendarDaysUntil, formatDate, formatMoney as formatCurrency, toDateInputValue } from '@/src/lib/format'
-import { commercialChange, isInCreationPeriod, openCommercialStatuses, previousCreationPeriod, summarizeCommercialQuotes } from '@/src/lib/commercial-dashboard'
+import { commercialChange, hasExpiringSelectedRate, isInCreationPeriod, openCommercialStatuses, previousCreationPeriod, selectedRateDaysLeft, summarizeCommercialQuotes } from '@/src/lib/commercial-dashboard'
 import { allowedTransitions } from '@/src/lib/quotation-status'
 import { canAccessPath } from '@/src/lib/permissions'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/src/components/ui/tabs'
@@ -497,11 +498,7 @@ export default function DashboardPage() {
   const oldestFirst = (a: QuotationRow, b: QuotationRow) => (a.created_at || '').localeCompare(b.created_at || '')
   const pendingPricing = quotations.filter((q) => q.status === 'Pendiente de Fijar Precios').sort(oldestFirst)
   const followUp = quotations.filter((q) => q.status === 'Enviada al Cliente').sort(oldestFirst)
-  const expiringQuotes = quotations.filter((q) =>
-    [...openCommercialStatuses, 'Ganada'].includes(q.status || '') &&
-    q.agent_quotes?.some((rate) => rate.is_selected && rate.valid_until &&
-      (calendarDaysUntil(rate.valid_until) ?? Infinity) <= 7)
-  ).sort((a, b) => (a.agent_quotes?.find((r) => r.is_selected)?.valid_until || '')
+  const expiringQuotes = quotations.filter((q) => hasExpiringSelectedRate(q)).sort((a, b) => (a.agent_quotes?.find((r) => r.is_selected)?.valid_until || '')
     .localeCompare(b.agent_quotes?.find((r) => r.is_selected)?.valid_until || ''))
   const queues = isSales ? [followUp, expiringQuotes, pendingPricing]
     : isPricing ? [pendingPricing, expiringQuotes, followUp] : [expiringQuotes, pendingPricing, followUp]
@@ -603,33 +600,42 @@ export default function DashboardPage() {
         </Panel>
       ) : <>
 
-      <Panel title="Pendientes de todos los períodos" description="Expedientes para dar seguimiento hoy.">
-        {priorityQuotes.length ? <ul className="mb-4 divide-y divide-slate-200 dark:divide-slate-700">
+      <Panel title="Requiere atención" description="Pendientes de todos los períodos; no dependen del filtro de fechas.">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            { label: 'Pendientes de pricing', hint: 'Sin precio aprobado', count: pendingPricing.length, filter: 'pricing', alert: false },
+            { label: 'Pendientes de respuesta', hint: 'Enviadas al cliente', count: followUp.length, filter: 'followup', alert: false },
+            { label: 'Tarifas vencidas o por vencer', hint: 'Cotizaciones abiertas · 7 días', count: expiringQuotes.length, filter: 'expiring', alert: true },
+          ].map((item) => <AttentionTile key={item.filter} label={item.label} hint={item.hint}
+            value={item.count} alert={item.alert && item.count > 0} onClick={() => showDetails(item.filter)} />)}
+          <AttentionTile label="Tareas vencidas" hint="Mis recordatorios" icon={<Clock3 className="h-4 w-4" />}
+            value={tasksError || tasksOwner !== userId ? '—' : overdueTasks.length} alert={!tasksError && tasksOwner === userId && overdueTasks.length > 0}
+            onClick={() => { setTaskView('overdue'); setTab('tasks'); requestAnimationFrame(() => document.getElementById('dashboard-tasks')?.focus()) }} />
+        </div>
+
+        <h3 className="mb-1 mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Próximos a atender</h3>
+        {priorityQuotes.length ? <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {priorityQuotes.map(quote => {
-            const days = calendarDaysUntil(quote.agent_quotes?.find(rate => rate.is_selected)?.valid_until ?? null)
-            const reason = quote.status === 'Enviada al Cliente' ? 'En espera de respuesta' : quote.status
+            const days = hasExpiringSelectedRate(quote) ? selectedRateDaysLeft(quote) : null
+            const reason = days !== null ? 'Tarifa ' + tariffTiming(days).toLowerCase()
+              : quote.status === 'Enviada al Cliente' ? 'Sin respuesta del cliente'
+              : quote.status === 'Pendiente de Fijar Precios' ? 'Sin precio aprobado' : quote.status || 'Sin estado'
             return <li key={quote.id}>
-              <Link href={quoteHref(quote)} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-                <span className="min-w-0"><strong className="block break-words">{getClientName(quote)}</strong>
-                  {quote.quotation_number || 'Sin número'} · {reason}
-                  {days !== null && days <= 7 && <span className="block font-medium text-amber-700 dark:text-amber-300">Tarifa · {tariffTiming(days)}</span>}
-                </span><ArrowUpRight aria-hidden="true" size={16} className="shrink-0"/>
+              <Link href={quoteHref(quote)} className="group -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-lg px-2 py-3 text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-500 md:grid-cols-[minmax(0,1fr)_14rem_auto] dark:hover:bg-slate-800/60">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-slate-900 dark:text-white">{getClientName(quote)}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="tabular-nums">{quote.quotation_number || 'Sin número'}</span>
+                    <span className={'rounded-full px-2 py-0.5 font-semibold ' + getStatusBadgeClass(quote.status)}>{quote.status || 'Sin estado'}</span>
+                  </span>
+                </span>
+                <span className={'col-start-1 row-start-2 text-xs md:col-start-auto md:row-start-auto md:text-sm ' + (days !== null
+                  ? 'font-medium text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400')}>{reason}</span>
+                <ChevronRight aria-hidden="true" className="row-span-2 h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-600 md:row-span-1 dark:group-hover:text-slate-200" />
               </Link>
             </li>
           })}
-        </ul> : <p className="mb-3 text-sm text-slate-500">Sin cotizaciones pendientes de seguimiento.</p>}
-        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-          {[
-            { label: 'Pendientes de pricing', count: pendingPricing.length, filter: 'pricing' },
-            { label: 'Pendientes de respuesta', count: followUp.length, filter: 'followup' },
-            { label: 'Tarifas vencidas o por vencer', count: expiringQuotes.length, filter: 'expiring' },
-          ].map((item) => <button key={item.filter} onClick={() => showDetails(item.filter)} className={secondaryButtonClass + ' !h-auto min-h-11 flex-wrap justify-between !gap-1 !px-2 py-2 text-left'}>
-            <span>{item.label}</span><strong className="text-xl">{item.count}</strong><ArrowUpRight className="h-4 w-4 shrink-0" />
-          </button>)}
-          <button onClick={() => { setTaskView('overdue'); setTab('tasks'); requestAnimationFrame(() => document.getElementById('dashboard-tasks')?.focus()) }} className={secondaryButtonClass + ' !h-auto min-h-11 flex-wrap justify-between !gap-1 !px-2 py-2 text-left'}>
-            <span>Tareas vencidas</span><strong className="text-xl">{tasksError || tasksOwner !== userId ? '—' : overdueTasks.length}</strong><Clock3 className="h-4 w-4 shrink-0" />
-          </button>
-        </div>
+        </ul> : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">Sin cotizaciones pendientes de seguimiento.</p>}
       </Panel>
 
       <section aria-labelledby="results-title" className="space-y-3">
@@ -793,6 +799,23 @@ function MetricCard({ title, value, icon, description, onClick }: {
       <p className="break-words text-base sm:mt-3 sm:text-xl font-bold tabular-nums text-slate-900 dark:text-white 2xl:text-2xl">{value}</p>
       <p className="col-span-2 text-xs text-slate-500 sm:mt-2 dark:text-slate-400">{description}</p>
       <span className="mt-3 hidden items-center gap-1 text-xs sm:inline-flex font-semibold text-blue-600 dark:text-blue-400">Ver cotizaciones <ArrowUpRight className="h-3 w-3" /></span>
+    </button>
+  )
+}
+
+function AttentionTile({ label, hint, value, alert, icon, onClick }: {
+  label: string; hint: string; value: number | string; alert: boolean; icon?: React.ReactNode; onClick: () => void
+}) {
+  return (
+    <button type="button" onClick={onClick} className={'group flex min-w-0 flex-col rounded-xl border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ' + (alert
+      ? 'border-amber-200 bg-amber-50/60 hover:border-amber-400 dark:border-amber-900/60 dark:bg-amber-950/20 dark:hover:border-amber-700'
+      : 'border-slate-200 bg-slate-50/60 hover:border-blue-400 dark:border-slate-700/60 dark:bg-slate-900/40 dark:hover:border-blue-400')}>
+      <span className="flex items-start justify-between gap-2">
+        <span className={'text-3xl font-bold leading-none tabular-nums ' + (alert ? 'text-amber-700 dark:text-amber-300' : 'text-slate-900 dark:text-white')}>{value}</span>
+        <span className="text-slate-400 transition group-hover:text-blue-600 dark:group-hover:text-blue-400">{icon || <ArrowUpRight className="h-4 w-4" />}</span>
+      </span>
+      <span className="mt-2 text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
+      <span className="text-xs text-slate-500 dark:text-slate-400">{hint}</span>
     </button>
   )
 }

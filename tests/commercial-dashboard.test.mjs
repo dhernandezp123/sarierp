@@ -98,7 +98,7 @@ test('las prioridades por rol conservan cotizaciones fuera del período y no dup
       assert.equal(queue().length, 3)
       assert.equal(new Set(queue()).size, 3)
       assert.ok(queue()[0].includes(first))
-      assert.match(app.text(), /Venció hace/)
+      assert.match(app.text(), /Tarifa venció hace/)
       assert.equal(app.find(node => node.props?.type === 'date'), undefined)
       const before = queue()
       app.button('Personalizado').props.onClick()
@@ -111,4 +111,19 @@ test('las prioridades por rol conservan cotizaciones fuera del período y no dup
       assert.match(metric.props.description, /^4 cotizaciones abiertas/)
     } finally { app.cleanup() }
   }
+})
+
+test('tarifas por vencer solo cuentan cotizaciones abiertas con tarifa seleccionada', () => {
+  const { hasExpiringSelectedRate, selectedRateDaysLeft } = loadTs('src/lib/commercial-dashboard.ts')
+  const today = new Date(2026, 11, 4)
+  const rate = (valid_until, is_selected = true) => [{ valid_until, is_selected }]
+  assert.equal(hasExpiringSelectedRate({ status: 'Enviada al Cliente', agent_quotes: rate('2026-06-01') }, 7, today), true)
+  assert.equal(hasExpiringSelectedRate({ status: 'Pricing Aprobado', agent_quotes: rate('2026-12-11') }, 7, today), true)
+  assert.equal(hasExpiringSelectedRate({ status: 'Pricing Aprobado', agent_quotes: rate('2026-12-12') }, 7, today), false)
+  assert.equal(hasExpiringSelectedRate({ status: 'Ganada', agent_quotes: rate('2026-06-01') }, 7, today), false)
+  assert.equal(hasExpiringSelectedRate({ status: 'Perdida', agent_quotes: rate('2026-06-01') }, 7, today), false)
+  assert.equal(hasExpiringSelectedRate({ status: 'Borrador', agent_quotes: rate('2026-06-01') }, 7, today), false)
+  assert.equal(hasExpiringSelectedRate({ status: 'Enviada al Cliente', agent_quotes: rate('2026-06-01', false) }, 7, today), false)
+  assert.equal(hasExpiringSelectedRate({ status: 'Enviada al Cliente', agent_quotes: null }, 7, today), false)
+  assert.equal(selectedRateDaysLeft({ status: 'Ganada', agent_quotes: rate('2026-12-03') }, today), -1)
 })
