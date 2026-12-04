@@ -2,7 +2,8 @@
 
 ### 04/12/2026 - UX-DARK-AUDIT-01 - Variantes de modo oscuro faltantes en ERP y portal
 
-- Estado: implementado y validado localmente. Commit, publicación y revisión visual autenticada en modo oscuro pendientes.
+- Estado: publicado en Production el 04/12/2026, commit funcional `d9c8d42`. Revisión visual autenticada en modo oscuro pendiente.
+- Publicación: Vercel deployment GitHub `8292294996`, entorno Production, estado success. Quality [47384298134](https://github.com/dhernandezp123/sarierp/actions/runs/47384298134): application y database aprobados. Environment parity `47384298603` falló igual que en los commits anteriores; son diferencias conocidas entre Production y Trial, no relacionadas. Smoke sin sesión en sari.forwarders.app: `/login` 200; `/dashboard` 307 hacia login. Sin SQL.
 - Diagnóstico: el tema usa `next-themes` con la clase `dark` en `<html>` y `@custom-variant dark` en `globals.css`. No existen overrides globales: cualquier clase clara sin su `dark:` equivalente se ve clara en modo oscuro. Un escáner estático revisó las cadenas de clases en `src/`, incluidas las ramas de ternarios dentro de template literals. Encontró superficies claras (`bg-white`, `bg-*-50/100`), texto oscuro (`text-slate-600…900`, `text-*-700…900`), bordes claros y hovers claros sin variante `dark:`.
 - Corregido en 52 archivos de `src/app/(protected)`, `src/app/portal` y `src/components`:
   - Pricing: tarjetas de tarifa de agente blancas o tintadas, el buscador de cotizaciones, el aviso de cotización bloqueada, los badges de opciones y el indicador de diferencia contra la tarifa objetivo.
