@@ -102,13 +102,17 @@ export default function NewClientDialog({
     if (!open || vendedores.length > 0) return
 
     const fetchVendedores = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('id, nombre, apellido')
         .eq('is_active', true)
         .order('nombre', { ascending: true })
         .order('apellido', { ascending: true })
 
+      if (error) {
+        toast.error('No se pudo cargar la lista de vendedores. Cierra y vuelve a abrir el formulario.')
+        return
+      }
       setVendedores(data || [])
     }
 

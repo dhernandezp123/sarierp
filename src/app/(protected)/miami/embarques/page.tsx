@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Plane, Ship, CheckSquare, Square, SendHorizonal, PackageCheck } from 'lucide-react'
+import { Plane, Ship, SendHorizonal, PackageCheck } from 'lucide-react'
 import { supabase } from '@/src/lib/supabase/client'
 import { cardClass, fieldClass, primaryButtonClass, secondaryButtonClass } from '@/src/lib/ui-classes'
 import { TableSkeleton } from '@/src/components/ui/TableSkeleton'
@@ -19,6 +19,7 @@ import { useUser } from '@/src/hooks/useUser'
 import { Pagination } from '@/src/components/ui/Pagination'
 
 import { loadCurrentCompanySettings } from '@/src/lib/company-settings'
+import { formatDate } from '@/src/lib/format'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -46,8 +47,7 @@ type ShipmentRow = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+const fmtDate = (d: string) => formatDate(d)
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -139,7 +139,7 @@ export default function EmbarquesPage() {
     const items = packages.filter((p) => selected.has(p.id))
     if (items.length === 0) { toast.info('Selecciona paquetes para imprimir la lista'); return }
 
-    const today = new Date().toLocaleDateString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    const today = formatDate(new Date())
     const totalWeight = items.reduce((s, p) => s + Number(p.weight_lbs || 0), 0)
     const companyName = getCompanyDisplayName(companyBranding)
     const tradeName = getCompanyTradeName(companyBranding)
@@ -334,11 +334,13 @@ export default function EmbarquesPage() {
               <thead>
                 <tr className="bg-slate-900 dark:bg-[#081120]">
                   <th className="w-10 px-4 py-3">
-                    <button type="button" onClick={toggleAll} className="text-slate-300 hover:text-white transition">
-                      {allSelected
-                        ? <CheckSquare className="h-4 w-4 text-blue-400" />
-                        : <Square className="h-4 w-4" />}
-                    </button>
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleAll}
+                      aria-label="Seleccionar todos los paquetes visibles"
+                      className="h-4 w-4 cursor-pointer accent-blue-500"
+                    />
                   </th>
                   {['WH #', 'Tracking', 'Cliente', 'Tipo', 'Estado actual', 'Peso', 'Recibido'].map((h) => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">
@@ -361,9 +363,14 @@ export default function EmbarquesPage() {
                       }`}
                     >
                       <td className="px-4 py-3">
-                        {isSelected
-                          ? <CheckSquare className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                          : <Square className="h-4 w-4 text-slate-300" />}
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelect(p.id)}
+                          onClick={(event) => event.stopPropagation()}
+                          aria-label={`Seleccionar paquete ${p.warehouse_number || p.tracking_number || ''}`.trim()}
+                          className="h-4 w-4 cursor-pointer accent-blue-600"
+                        />
                       </td>
                       <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
                         {p.warehouse_number || '—'}

@@ -23,7 +23,8 @@ export default function NuevoManifiestoPage() {
     if (!carrier) { toast.error('Selecciona el transportista del lote'); return }
     setSaving(true)
     try {
-      const { data: manifestNumber } = await supabase.rpc('next_manifest_number')
+      const { data: manifestNumber, error: numberError } = await supabase.rpc('next_manifest_number')
+      if (numberError || !manifestNumber) throw numberError ?? new Error('No se pudo generar el número de manifiesto')
 
       const { data, error } = await supabase
         .from('miami_manifests')

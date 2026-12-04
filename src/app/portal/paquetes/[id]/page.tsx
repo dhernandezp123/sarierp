@@ -19,7 +19,7 @@ import { buildTenantStoragePath } from '@/src/lib/storage-paths'
 import { useUser } from '@/src/hooks/useUser'
 import Link from 'next/link'
 import { portalPackageStatus } from '@/src/lib/portal'
-import { formatMiamiDateTime } from '@/src/lib/format'
+import { formatMiamiDateTime, formatDate } from '@/src/lib/format'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -592,7 +592,7 @@ export default function PortalPaqueteDetailPage() {
                   <div className="shrink-0 text-right">
                     <IncStatusBadge status={inc.status} />
                     <p className="mt-1 text-xs text-slate-400">
-                      {new Date(inc.created_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' })}
+                      {formatDate(inc.created_at)}
                     </p>
                   </div>
                 </div>

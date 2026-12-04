@@ -45,6 +45,7 @@ import {
   normalizeCompanyBranding,
 } from '@/src/lib/company-branding'
 import { loadCurrentCompanySettings } from '@/src/lib/company-settings'
+import { formatDate, formatDateTime } from '@/src/lib/format'
 
 const BOOKING_DOCUMENTS_BUCKET = 'booking-documents'
 const BOOKING_DOCUMENTS_STORAGE_MARKERS = [
@@ -627,11 +628,18 @@ export function BillOfLadingEditor({
       }
 
       // Load containers
-      const { data: containerData } = await supabase
+      const { data: containerData, error: containersError } = await supabase
         .from('bl_containers')
         .select('*')
         .eq('bl_id', blId)
         .order('created_at', { ascending: true })
+
+      if (containersError) {
+        // Sin contenedores cargados, guardar los reemplazaría por una lista vacía.
+        toast.error('No se pudieron cargar los contenedores del BL. Recarga antes de editar.')
+        setLoading(false)
+        return
+      }
 
       const loadedContainers: BLContainer[] = (
         (containerData || []).map((c) => ({
@@ -700,13 +708,14 @@ export function BillOfLadingEditor({
       setDocumentUpdatedAt(blData.updated_at || null)
 
       if (loadedForm.bl_type === 'HBL' && loadedForm.parent_bl_id) {
-        const { data: parentBL } = await supabase
+        const { data: parentBL, error: parentBlError } = await supabase
           .from('bills_of_lading')
           .select('*')
           .eq('id', loadedForm.parent_bl_id)
           .eq('booking_id', bookingId)
           .eq('bl_type', 'MBL')
           .maybeSingle()
+        if (parentBlError) toast.warning('No se pudo cargar el MBL madre; la validación contra el MBL queda incompleta.')
 
         setValidationSources({
           ...baseValidationSources,
@@ -772,11 +781,12 @@ export function BillOfLadingEditor({
 
     if (typeParam === 'HBL' && parentBlIdParam) {
       // Pre-fill from parent MBL
-      const { data: parentBL } = await supabase
+      const { data: parentBL, error: parentBlError } = await supabase
         .from('bills_of_lading')
         .select('*')
         .eq('id', parentBlIdParam)
         .single()
+      if (parentBlError) toast.warning('No se pudo cargar el MBL madre; completa los datos heredados manualmente.')
 
       if (parentBL) {
         Object.assign(prefilled, inheritParentMblData(prefilled, {
@@ -970,7 +980,7 @@ export function BillOfLadingEditor({
       return
     }
     const nextNum = amendments.length + 1
-    const { data: inserted } = await supabase
+    const { data: inserted, error: amendmentError } = await supabase
       .from('bl_amendments')
       .insert({
         bl_id: blId,
@@ -983,6 +993,10 @@ export function BillOfLadingEditor({
       })
       .select('*')
       .single()
+    if (amendmentError) {
+      toast.error('El BL se guardó, pero no se registró la enmienda. Vuelve a guardar para registrarla.')
+      return
+    }
     if (inserted) {
       setAmendments((prev) => [...prev, inserted as Amendment])
     }
@@ -996,7 +1010,7 @@ export function BillOfLadingEditor({
       return
     }
     setSendingDraft(true)
-    const { data: inserted } = await supabase
+    const { data: inserted, error: draftSendError } = await supabase
       .from('bl_draft_sends')
       .insert({
         bl_id: blId,
@@ -1006,6 +1020,11 @@ export function BillOfLadingEditor({
       })
       .select('*')
       .single()
+    if (draftSendError) {
+      toast.error('No se pudo registrar el envío del draft. Intenta de nuevo.')
+      setSendingDraft(false)
+      return
+    }
     if (inserted) {
       setDraftSends((prev) => [inserted as DraftSend, ...prev])
       toast.success(`Envío registrado a ${form.consignee_email}`)
@@ -1369,7 +1388,7 @@ export function BillOfLadingEditor({
   const isDocumentLocked = !isNew && form.bl_type === 'HBL' && ['Emitido', 'Liberado'].includes(form.status)
 
   const fmtDate = (d: string) =>
-    d ? new Date(d + 'T00:00:00').toLocaleDateString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-'
+    formatDate(d)
 
   const emailSubject = `Revisión Draft HBL — ${form.bl_number || 'Pendiente'}`
   const emailBody = [
@@ -2096,7 +2115,7 @@ export function BillOfLadingEditor({
                       <Clock className="h-3.5 w-3.5" />
                       <span>Enmienda #{a.amendment_number}</span>
                       <span>·</span>
-                      <span>{new Date(a.created_at).toLocaleDateString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{formatDateTime(a.created_at)}</span>
                     </div>
                     {a.notes && (
                       <p className="mt-1 font-medium text-slate-800 dark:text-slate-200">{a.notes}</p>
@@ -2126,7 +2145,7 @@ export function BillOfLadingEditor({
                     <div>
                       <span className="font-medium text-slate-800 dark:text-slate-200">{s.sent_to}</span>
                       <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
-                        {new Date(s.sent_at).toLocaleDateString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        {formatDateTime(s.sent_at)}
                       </span>
                     </div>
                   </div>

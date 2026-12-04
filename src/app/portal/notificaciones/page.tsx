@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { supabase } from '@/src/lib/supabase/client'
 import { useUser } from '@/src/hooks/useUser'
+import { formatDateTime } from '@/src/lib/format'
 import {
   PortalFilterPills,
   PortalButton,
@@ -177,10 +178,7 @@ export default function NotificacionesPage() {
                       </p>
                     )}
                     <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                      {new Date(n.created_at).toLocaleDateString('es-HN', {
-                        day: '2-digit', month: 'short', year: 'numeric',
-                        hour: '2-digit', minute: '2-digit',
-                      })}
+                      {formatDateTime(n.created_at)}
                     </p>
                   </div>
 

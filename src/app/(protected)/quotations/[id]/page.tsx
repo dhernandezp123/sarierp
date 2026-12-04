@@ -666,7 +666,7 @@ function QuotationDetail() {
   }, [])
 
   const loadActivityLogs = async (quotationId: string) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('activity_logs')
       .select(`
         id,
@@ -685,6 +685,8 @@ function QuotationDetail() {
       .eq('entity_id', quotationId)
       .order('created_at', { ascending: false })
 
+    setHistoryErrors((previous) => ({ ...previous, activity: Boolean(error) }))
+    if (error) return
     setActivityLogs(
       (data || []).map((log) => ({
         ...log,

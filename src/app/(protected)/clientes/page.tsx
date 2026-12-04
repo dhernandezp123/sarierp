@@ -11,6 +11,7 @@ import { EmptyState } from '@/src/components/ui/EmptyState'
 import { filterSelectClass } from '@/src/lib/ui-classes'
 import { Users } from 'lucide-react'
 import { useUser } from '@/src/hooks/useUser'
+import { formatDate } from '@/src/lib/format'
 
 const getTipoBadgeClass = (tipo?: string | null) => {
   if (tipo === 'Corporativo') {
@@ -155,7 +156,7 @@ export default function ClientesPage() {
                 ))}
               </select>
 
-            <input
+            <input aria-label="Buscar cliente" type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar cliente..."
@@ -265,7 +266,7 @@ export default function ClientesPage() {
 
                       <td className="p-3">
                         {cliente.created_at
-                          ? new Date(cliente.created_at).toLocaleDateString()
+                          ? formatDate(cliente.created_at)
                           : 'N/A'}
                       </td>
 

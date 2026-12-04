@@ -158,7 +158,7 @@ export default function AssistantPage() {
       <div ref={endRef} />
     </section>
 
-    <form className={`${cardClass} !p-3`} onSubmit={(event) => { event.preventDefault(); void ask(question) }}>
+    <form className={`${cardClass} !p-3 has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-blue-500 dark:has-[textarea:focus-visible]:ring-blue-400`} onSubmit={(event) => { event.preventDefault(); void ask(question) }}>
       <label htmlFor="ai-question" className="sr-only">Pregunta para el asistente</label>
       <textarea id="ai-question" rows={2} maxLength={MAX_QUESTION} value={question} disabled={pending || !remaining}
         placeholder={remaining ? 'Ej.: ¿Cuánto facturamos a Distribuidora ABC en noviembre?' : 'Alcanzaste el límite de preguntas de hoy.'}

@@ -153,7 +153,7 @@ export default function SupportPage() {
         <div className="space-y-4 border-b border-slate-200 p-5 dark:border-slate-800">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
+            <input aria-label="Buscar por número, asunto o usuario" type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar por número, asunto o usuario..."

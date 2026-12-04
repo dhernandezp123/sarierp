@@ -375,8 +375,8 @@ export default function AgentDetailPage() {
             <p className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Nueva tarifa</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Origen *</label>
-                <input
+                <label htmlFor="id-page-origen" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Origen *</label>
+                <input id="id-page-origen"
                   placeholder="Ej. CNSHK"
                   value={rateForm.origin}
                   onChange={(e) => setRateForm((p) => ({ ...p, origin: e.target.value }))}
@@ -384,8 +384,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Destino *</label>
-                <input
+                <label htmlFor="id-page-destino" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Destino *</label>
+                <input id="id-page-destino"
                   placeholder="Ej. HNPCR"
                   value={rateForm.destination}
                   onChange={(e) => setRateForm((p) => ({ ...p, destination: e.target.value }))}
@@ -393,8 +393,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Carrier</label>
-                <input
+                <label htmlFor="id-page-carrier" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Carrier</label>
+                <input id="id-page-carrier"
                   placeholder="Ej. MSC"
                   value={rateForm.carrier || ''}
                   onChange={(e) => setRateForm((p) => ({ ...p, carrier: e.target.value }))}
@@ -402,8 +402,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Tipo de servicio *</label>
-                <select
+                <label htmlFor="id-page-tipo-de-servicio" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Tipo de servicio *</label>
+                <select id="id-page-tipo-de-servicio"
                   value={rateForm.service_type}
                   onChange={(e) => setRateForm((p) => ({ ...p, service_type: e.target.value }))}
                   className={fieldClass}
@@ -412,8 +412,8 @@ export default function AgentDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Tarifa base</label>
-                <NumberInput
+                <label htmlFor="id-page-tarifa-base" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Tarifa base</label>
+                <NumberInput id="id-page-tarifa-base"
                   type="number"
                   min="0"
                   step="0.01"
@@ -423,8 +423,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Moneda</label>
-                <select
+                <label htmlFor="id-page-moneda" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Moneda</label>
+                <select id="id-page-moneda"
                   value={rateForm.currency}
                   onChange={(e) => setRateForm((p) => ({ ...p, currency: e.target.value }))}
                   className={fieldClass}
@@ -433,8 +433,8 @@ export default function AgentDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Tránsito (días)</label>
-                <input
+                <label htmlFor="id-page-transito-dias" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Tránsito (días)</label>
+                <input id="id-page-transito-dias"
                   type="number"
                   min="0"
                   value={rateForm.transit_time ?? ''}
@@ -443,8 +443,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Días libres destino</label>
-                <input
+                <label htmlFor="id-page-dias-libres-destino" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Días libres destino</label>
+                <input id="id-page-dias-libres-destino"
                   type="number"
                   min="0"
                   value={rateForm.free_days_destination ?? ''}
@@ -453,8 +453,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Transbordo</label>
-                <input
+                <label htmlFor="id-page-transbordo" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Transbordo</label>
+                <input id="id-page-transbordo"
                   placeholder="Directo / Panamá..."
                   value={rateForm.transshipment || ''}
                   onChange={(e) => setRateForm((p) => ({ ...p, transshipment: e.target.value }))}
@@ -462,8 +462,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Válida desde</label>
-                <input
+                <label htmlFor="id-page-valida-desde" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Válida desde</label>
+                <input id="id-page-valida-desde"
                   type="date"
                   value={rateForm.valid_from || ''}
                   onChange={(e) => setRateForm((p) => ({ ...p, valid_from: e.target.value || null }))}
@@ -471,8 +471,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Válida hasta</label>
-                <input
+                <label htmlFor="id-page-valida-hasta" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Válida hasta</label>
+                <input id="id-page-valida-hasta"
                   type="date"
                   value={rateForm.valid_until || ''}
                   onChange={(e) => setRateForm((p) => ({ ...p, valid_until: e.target.value || null }))}
@@ -480,8 +480,8 @@ export default function AgentDetailPage() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Notas</label>
-                <input
+                <label htmlFor="id-page-notas" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Notas</label>
+                <input id="id-page-notas"
                   placeholder="Observaciones, condiciones..."
                   value={rateForm.notes || ''}
                   onChange={(e) => setRateForm((p) => ({ ...p, notes: e.target.value }))}

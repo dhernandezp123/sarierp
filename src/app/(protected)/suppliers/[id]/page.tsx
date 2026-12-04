@@ -366,7 +366,7 @@ export default function SupplierDetailPage() {
             <div className="finance-field-row gap-3 ">
               <div className="md:col-span-2">
                 <label className="mb-1 block text-xs font-medium text-slate-500">Nombre</label>
-                <input value={editForm.nombre || ''} onChange={setEF('nombre')} className={fieldClass} />
+                <input aria-label="Nombre" value={editForm.nombre || ''} onChange={setEF('nombre')} className={fieldClass} />
               </div>
               <FormField as="div" label="Tipo de proveedor" required><SupplierTypeSelect types={catalog.types} value={editForm.tipo||''} onChange={value=>setEditForm(p=>({...p,tipo:value}))} loading={catalog.loading} error={catalog.error}/></FormField>
               <FormField as="div" label="Cuenta de gasto predeterminada" hint="Se propone en nuevas compras; cada documento o línea puede usar otra cuenta."><SupplierExpenseAccountSelect accounts={accounting?.accounts||[]} value={editForm.default_expense_account_id||''} onChange={value=>setEditForm(p=>({...p,default_expense_account_id:value}))} disabled={saving}/></FormField>
@@ -378,8 +378,8 @@ export default function SupplierDetailPage() {
                 </div>
               ))}
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Terminos (dias)</label>
-                <NumberInput numericKind="integer" type="number" min="0" value={editForm.terminos_pago ?? 30} onChange={setEF('terminos_pago')}  />
+                <label htmlFor="id-page-terminos-dias" className="mb-1 block text-xs font-medium text-slate-500">Terminos (dias)</label>
+                <NumberInput id="id-page-terminos-dias" numericKind="integer" type="number" min="0" value={editForm.terminos_pago ?? 30} onChange={setEF('terminos_pago')}  />
               </div>
               <div className="flex items-center gap-2">
                 <input type="checkbox" id="is_active" checked={editForm.is_active ?? true}
@@ -387,8 +387,8 @@ export default function SupplierDetailPage() {
                 <label htmlFor="is_active" className="text-sm text-slate-700 dark:text-slate-300">Activo</label>
               </div>
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-slate-500">Notas</label>
-                <textarea rows={2} value={editForm.notas || ''} onChange={setEF('notas')} className={`${fieldClass} min-h-16`} />
+                <label htmlFor="id-page-notas" className="mb-1 block text-xs font-medium text-slate-500">Notas</label>
+                <textarea id="id-page-notas" rows={2} value={editForm.notas || ''} onChange={setEF('notas')} className={`${fieldClass} min-h-16`} />
               </div>
             </div>
             <div className="mt-4 flex gap-2">
@@ -454,8 +454,8 @@ export default function SupplierDetailPage() {
             <h3 className="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-200">Nueva cuenta por pagar</h3>
             <div className="finance-field-row gap-3 ">
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-slate-500">Cotizacion aprobada relacionada</label>
-                <select value={cpForm.quotation_id} onChange={setCP('quotation_id')} className={fieldClass}>
+                <label htmlFor="id-page-cotizacion-aprobada-relacionada" className="mb-1 block text-xs font-medium text-slate-500">Cotizacion aprobada relacionada</label>
+                <select id="id-page-cotizacion-aprobada-relacionada" value={cpForm.quotation_id} onChange={setCP('quotation_id')} className={fieldClass}>
                   <option value="">Sin vincular</option>
                   {approvedQuotations.map((q) => (
                     <option key={q.id} value={q.id}>
@@ -473,22 +473,22 @@ export default function SupplierDetailPage() {
                   placeholder="Ej: Flete maritimo MOLU1234 - Ruta SPS-MIA" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">No. factura del proveedor</label>
-                <input value={cpForm.numero_factura_proveedor} onChange={setCP('numero_factura_proveedor')} className={fieldClass} placeholder="INV-2026-001" />
+                <label htmlFor="id-page-no-factura-del-proveedor" className="mb-1 block text-xs font-medium text-slate-500">No. factura del proveedor</label>
+                <input id="id-page-no-factura-del-proveedor" value={cpForm.numero_factura_proveedor} onChange={setCP('numero_factura_proveedor')} className={fieldClass} placeholder="INV-2026-001" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Monto <span className="text-red-400">*</span></label>
                 <NumberInput numericKind="money" type="number" step="0.01" min="0" value={cpForm.monto} onChange={setCP('monto')}  placeholder="0.00" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Moneda</label>
-                <select value={cpForm.moneda} onChange={setCP('moneda')} className={fieldClass}>
+                <label htmlFor="id-page-moneda" className="mb-1 block text-xs font-medium text-slate-500">Moneda</label>
+                <select id="id-page-moneda" value={cpForm.moneda} onChange={setCP('moneda')} className={fieldClass}>
                   {['USD', 'HNL', 'EUR', 'MXN'].map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Fecha factura</label>
-                <input type="date" value={cpForm.fecha_factura} onChange={setCP('fecha_factura')} className={fieldClass} />
+                <input aria-label="Fecha factura" type="date" value={cpForm.fecha_factura} onChange={setCP('fecha_factura')} className={fieldClass} />
               </div>
               {cpForm.moneda !== 'HNL' && <label className="flex min-w-0 flex-col gap-1.5 text-sm"><span className={fieldLabelClass}>HNL por {cpForm.moneda}</span><NumberInput numericKind="exchange" type="number" min="0.000001" max="1000000" step="0.000001" value={cpForm.tipo_cambio} onChange={setCP('tipo_cambio')} /></label>}
               <label className="flex min-w-0 flex-col gap-1.5 text-sm"><span className={fieldLabelClass}>Cuenta de costo / gasto / activo</span><select value={cpForm.expense_account_id} onChange={setCP('expense_account_id')} className={fieldClass}><option value="">Cuenta de compras configurada</option>{accounting?.accounts.filter(a=>a.active&&a.postable&&['Activo','Costo','Gasto'].includes(a.kind)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
@@ -501,7 +501,7 @@ export default function SupplierDetailPage() {
               </div>
               <div className="md:col-span-2">
                 <label className="mb-1 block text-xs font-medium text-slate-500">Notas</label>
-                <input value={cpForm.notas} onChange={setCP('notas')} className={fieldClass} placeholder="Notas adicionales..." />
+                <input aria-label="Notas" value={cpForm.notas} onChange={setCP('notas')} className={fieldClass} placeholder="Notas adicionales..." />
               </div>
             </div>
             <div className="mt-3 flex gap-2">

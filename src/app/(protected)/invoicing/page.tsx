@@ -238,7 +238,7 @@ export default function InvoicingPage() {
 <div class="title">Cierre del período</div>
 <div class="sub">${mes} ${escapeHtml(cierreAnio)} &mdash; ${escapeHtml(tenantName)} &mdash; ${s.total} documentos</div>
 ${summaryCards || '<p>Sin movimientos para este período.</p>'}
-<div class="footer">${PLATFORM_NAME}<br>${PLATFORM_ATTRIBUTION} &middot; ${new Date().toLocaleDateString('es-HN')}</div>
+<div class="footer">${PLATFORM_NAME}<br>${PLATFORM_ATTRIBUTION} &middot; ${formatDate(new Date())}</div>
 <script>window.onload=()=>window.print()</script></body></html>`
     const w = window.open('', '_blank')
     if (w) { w.document.write(html); w.document.close() }

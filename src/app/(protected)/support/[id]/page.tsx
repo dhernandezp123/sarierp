@@ -171,13 +171,17 @@ export default function SupportTicketDetailPage() {
     if (!isPlatformAdmin) return
 
     const loadPlatformAdmins = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('id, nombre, apellido, email, is_platform_admin')
         .eq('is_platform_admin', true)
         .eq('status', 'Aprobado')
         .eq('is_active', true)
         .order('nombre')
+      if (error) {
+        toast.error('No se pudo cargar la lista de responsables.')
+        return
+      }
       setPlatformAdmins((data ?? []) as SupportProfileSummary[])
     }
     void loadPlatformAdmins()
@@ -515,20 +519,20 @@ export default function SupportTicketDetailPage() {
               </div>
               <div className="mt-4 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Estado</label>
-                  <select value={status} onChange={(event) => setStatus(event.target.value as SupportTicketStatus)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                  <label htmlFor="id-page-estado" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Estado</label>
+                  <select id="id-page-estado" value={status} onChange={(event) => setStatus(event.target.value as SupportTicketStatus)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                     {SUPPORT_TICKET_STATUSES.map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Prioridad</label>
-                  <select value={priority} onChange={(event) => setPriority(event.target.value as SupportTicketPriority)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                  <select aria-label="Prioridad" value={priority} onChange={(event) => setPriority(event.target.value as SupportTicketPriority)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                     {SUPPORT_TICKET_PRIORITIES.map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Responsable</label>
-                  <select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                  <select aria-label="Responsable" value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                     <option value="">Sin asignar</option>
                     {platformAdmins.map((admin) => <option key={admin.id} value={admin.id}>{supportProfileName(admin)}</option>)}
                   </select>

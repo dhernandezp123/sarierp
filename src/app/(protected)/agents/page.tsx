@@ -126,7 +126,7 @@ export default function AgentsPage() {
                 {agents.length} agente{agents.length !== 1 ? 's' : ''} en el catálogo
               </p>
             </div>
-            <input
+            <input aria-label="Buscar agentes" type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar..."

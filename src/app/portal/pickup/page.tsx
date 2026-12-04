@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Truck, Plus, Clock } from 'lucide-react'
 import { toast } from 'sonner'
-import { formatDateShort, toDateInputValue } from '@/src/lib/format'
+import { formatDateShort, toDateInputValue, formatDate } from '@/src/lib/format'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { supabase } from '@/src/lib/supabase/client'
 import { useUser } from '@/src/hooks/useUser'
@@ -217,7 +217,7 @@ export default function PickupPage() {
                       <Clock className="h-3 w-3" />
                       {r.scheduled_date
                         ? `${r.status === "Pendiente" ? "Solicitada" : "Programada"}: ${formatDateShort(r.scheduled_date, { year: true })}`
-                        : `Creada ${new Date(r.created_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' })}`
+                        : `Creada ${formatDate(r.created_at)}`
                       }
                     </div>
                   </div>

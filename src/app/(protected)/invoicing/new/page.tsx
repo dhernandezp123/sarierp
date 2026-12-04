@@ -446,13 +446,17 @@ export default function NewInvoicePage() {
             .eq('invoice_id', parentId)
             .maybeSingle(),
         ])
+        // Un fallo aquí no debe abrir la nota con saldo o líneas inventadas.
+        if (parentResult.error) throw parentResult.error
+        if (receivableResult.error) throw receivableResult.error
         const parent = parentResult.data
 
         if (parent) {
           let parentPoint = parent.point_of_sale
           if (!parentPoint && parent.cai) {
-            const { data: range } = await supabase.from('cai_ranges').select('point_of_sale')
+            const { data: range, error: rangeError } = await supabase.from('cai_ranges').select('point_of_sale')
               .eq('cai', parent.cai).eq('rango_desde', parent.rango_desde).limit(1).maybeSingle()
+            if (rangeError) throw rangeError
             parentPoint = range?.point_of_sale
           }
           setParentPointOfSale(parentPoint || '')
@@ -466,11 +470,12 @@ export default function NewInvoicePage() {
           }
 
           // Pre-fill items from parent
-          const { data: parentItems } = await supabase
+          const { data: parentItems, error: parentItemsError } = await supabase
             .from('invoice_items')
             .select('description, quantity, unit_price, amount, discount_amount, sort_order, isv_rate, tax_treatment, income_account_id, service_catalog_kind, service_catalog_code')
             .eq('invoice_id', parentId)
             .order('sort_order')
+          if (parentItemsError) throw parentItemsError
 
           if (parentItems && parentItems.length > 0) {
             setItems(parentItems.map((it) => ({

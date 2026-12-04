@@ -663,12 +663,13 @@ export default function RoutingBookingChildPage() {
     let quotedContainers: ContainerAllocation[] = []
 
     if (quotationId) {
-      const { data: agentQuoteData } = await supabase
+      const { data: agentQuoteData, error: agentQuoteError } = await supabase
         .from('agent_quotes')
         .select('*')
         .eq('quotation_id', quotationId)
         .eq('is_selected', true)
         .maybeSingle()
+      if (agentQuoteError) toast.warning('No se pudo cargar la tarifa seleccionada del agente; los datos del carrier pueden faltar. Recarga para reintentar.')
 
       setSelectedAgent(agentQuoteData)
 
@@ -677,8 +678,7 @@ export default function RoutingBookingChildPage() {
         .select('container_type_name, quantity')
         .eq('quotation_id', quotationId)
 
-      if (quotationContainersError) {
-      }
+      if (quotationContainersError) toast.warning('No se pudieron cargar los contenedores cotizados; el total mostrado puede estar incompleto.')
 
       quotedContainers = (
         (quotationContainersData || []) as QuotationContainerData[]
@@ -1019,17 +1019,18 @@ export default function RoutingBookingChildPage() {
       .from('bookings')
       .select('shipment_status')
       .eq('shipping_instruction_id', id)
-    if (siblingsError) return
+    if (siblingsError) { toast.warning('El booking se finalizó, pero no se pudo verificar el cierre de la operación', { description: 'Ciérrala desde la Shipping Instruction.' }); return }
     const active = (siblings || []).filter((item) => item.shipment_status !== 'Cancelada')
     if (active.length === 0 || active.some((item) => item.shipment_status !== 'Finalizado')) {
       toast.info('La operación se cerrará cuando se finalicen los demás bookings.')
       return
     }
-    const { data: current } = await supabase
+    const { data: current, error: currentError } = await supabase
       .from('shipping_instructions')
       .select('updated_at, operational_status')
       .eq('id', id)
       .single()
+    if (currentError) { toast.warning('El booking se finalizó, pero no se pudo verificar el cierre de la operación', { description: 'Ciérrala desde la Shipping Instruction.' }); return }
     if (!current || current.operational_status === 'Finalizado') return
     const { error } = await supabase.rpc('finalize_shipping_instruction_canonical', {
       p_shipping_instruction_id: id,

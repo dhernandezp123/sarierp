@@ -309,7 +309,7 @@ export default function HistoricoPage() {
             </div>
 
             <div className="min-w-[320px] flex-1">
-              <input
+              <input aria-label="Buscar cotización, cliente, origen, destino" type="search"
                 value={searchTerm}
                 onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
               placeholder="Buscar cotización, cliente, origen, destino..."

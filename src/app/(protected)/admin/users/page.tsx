@@ -151,12 +151,13 @@ export default function AdminUsersPage() {
       return () => window.clearTimeout(timeout)
     }
     const t = setTimeout(async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('clientes')
         .select('id, nombre, codigo_cliente')
         .ilike('nombre', `%${clienteSearch}%`)
         .is('deleted_at', null)
         .limit(8)
+      if (error) toast.error('No se pudo buscar clientes. Intenta de nuevo.', { id: 'client-search-error' })
       setClienteResults((data ?? []) as Cliente[])
     }, 250)
     return () => clearTimeout(t)
@@ -513,7 +514,7 @@ export default function AdminUsersPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
-          <input
+          <input aria-label="Buscar por nombre o correo" type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre o correo..."
@@ -857,7 +858,7 @@ export default function AdminUsersPage() {
 
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Usuario</label>
+              <p className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Usuario</p>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                 {selectedUser?.nombre || 'Sin nombre'} {selectedUser?.apellido || ''}
                 {selectedUser?.email && (
@@ -867,8 +868,8 @@ export default function AdminUsersPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Nuevo rol</label>
-              <select
+              <label htmlFor="users-page-nuevo-rol" className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Nuevo rol</label>
+              <select id="users-page-nuevo-rol"
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
@@ -943,7 +944,7 @@ export default function AdminUsersPage() {
 
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Usuario</label>
+              <p className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Usuario</p>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                 {linkTarget?.nombre || 'Sin nombre'} {linkTarget?.apellido || ''}
               </div>

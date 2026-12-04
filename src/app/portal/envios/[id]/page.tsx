@@ -22,6 +22,7 @@ import { portalDeadline } from '@/src/lib/portal'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { supabase } from '@/src/lib/supabase/client'
 import { effectiveRemainingFreeDays } from '@/src/lib/booking-transit'
+import { formatDate } from '@/src/lib/format'
 import {
   resolveBookingDocumentSummary,
   type StructuredBillOfLading,
@@ -160,13 +161,7 @@ function getTimelineIndex(status?: string | null) {
 }
 
 function fmt(date: string | null) {
-  if (!date) return '—'
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('es-HN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
+  return formatDate(date, '—')
 }
 
 function fmtDateTime(date: string | null) {

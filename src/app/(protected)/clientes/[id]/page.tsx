@@ -17,6 +17,7 @@ import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog'
 import { canManageClientRates } from '@/src/lib/permissions'
 import { useClientRateAccess } from '@/src/hooks/useClientRateAccess'
 import { ClientRateHistory } from '@/src/components/clientes/ClientRateHistory'
+import { formatDate } from '@/src/lib/format'
 import {
   defaultClientRateCatalog,
   fetchActiveClientRateCatalog,
@@ -713,7 +714,7 @@ export default function ClienteProfilePage() {
 
                         <td className="p-3">
                           {quote.created_at
-                            ? new Date(quote.created_at).toLocaleDateString()
+                            ? formatDate(quote.created_at)
                             : 'N/A'}
                         </td>
 

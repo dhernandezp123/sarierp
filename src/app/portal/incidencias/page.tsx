@@ -6,6 +6,7 @@ import { AlertTriangle, Plus } from 'lucide-react'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { supabase } from '@/src/lib/supabase/client'
 import { useUser } from '@/src/hooks/useUser'
+import { formatDate } from '@/src/lib/format'
 
 type Incidencia = {
   id: string
@@ -162,7 +163,7 @@ export default function PortalIncidenciasPage() {
                     )}
                   </div>
                   <p className="shrink-0 text-xs text-slate-400">
-                    {new Date(inc.created_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' })}
+                    {formatDate(inc.created_at)}
                   </p>
                 </div>
               </div>

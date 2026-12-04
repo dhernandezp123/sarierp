@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,6 +11,7 @@ import { TableSkeleton } from '@/src/components/ui/TableSkeleton'
 import { EmptyState } from '@/src/components/ui/EmptyState'
 import { Breadcrumbs } from '@/src/components/ui/Breadcrumbs'
 import { ClipboardList } from 'lucide-react'
+import { formatDate } from '@/src/lib/format'
 
 type ManifestRow = {
   id: string
@@ -126,19 +128,19 @@ export default function ManifestosPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                      {new Date(m.created_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {formatDate(m.created_at)}
                     </td>
                     <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                      {m.closed_at ? new Date(m.closed_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' }) : '—'}
+                      {formatDate(m.closed_at, '—')}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={e => { e.stopPropagation(); router.push(`/miami/manifiestos/${m.id}`) }}
+                      <Link
+                        href={`/miami/manifiestos/${m.id}`}
+                        onClick={e => e.stopPropagation()}
                         className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                       >
                         Abrir
-                      </button>
+                      </Link>
                     </td>
                   </tr>
                 ))}

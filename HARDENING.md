@@ -1,5 +1,41 @@
 # Sari Express ERP — Hardening y Trial
 
+### 04/12/2026 - UX-A11Y-TRUTH-01 - Teclado, etiquetas, errores visibles y fechas (revisión unslop-anything)
+
+- Estado: implementado y validado localmente. Commit, publicación y UAT autenticada con teclado y lector de pantalla pendientes.
+- Origen: revisión `unslop-anything` del repo completo (`.unslop-anything/visits/2026-12-04-1137-erp-app.md`). Puntuación 16/24. Se aplicaron los puntos 1 a 4 del reporte.
+- **1. Críticos de teclado y foco:**
+  - Miami → Embarques: la selección de paquetes usaba filas clicables con iconos que imitaban un checkbox. Ahora usa `<input type="checkbox">` reales con nombre ("Seleccionar paquete WH…" y "Seleccionar todos los paquetes visibles").
+  - Resumen de Miami: el número de manifiesto es un `<Link>`. En Manifiestos, "Abrir" pasa de `router.push` a `<Link>`.
+  - El buscador de Histórico → Actividad y la pregunta del Asistente IA tienen foco visible.
+- **2. Nombres accesibles:**
+  - 87 etiquetas hermanas quedaron asociadas: 54 con `htmlFor`/`id` en páginas y 33 con `aria-label` en componentes reutilizables o dentro de `.map()`, para no duplicar `id`.
+  - Miami Ingreso: se asociaron Peso y Buscar cliente, y los botones lbs/kg tienen `aria-pressed`.
+  - Admin Usuarios: "Usuario" deja de ser un `<label>` sin control.
+  - 11 buscadores reciben `aria-label` y `type="search"`.
+- **3. Errores mostrados como vacíos o datos incompletos:**
+  - Editor de BL: si fallaba la carga de contenedores, abría sin ellos y guardar los reemplazaba por una lista vacía. Ahora aborta con un aviso.
+  - La enmienda y el registro de envío de draft ya no se pierden en silencio.
+  - Un fallo al cargar el MBL madre avisa.
+  - Pricing: avisa si fallan agentes, tarifas del cliente, recargos o tarifas por ruta. Antes los cálculos automáticos quedaban incompletos sin aviso.
+  - Nota de crédito/débito: si falla la factura madre, el saldo, el rango CAI o las líneas, se muestra el error existente del formulario en lugar de un saldo o líneas incompletas.
+  - Nuevo manifiesto: ya no se crea con número nulo si falla `next_manifest_number`.
+  - SI y booking: avisan si fallan la tarifa del agente o los contenedores cotizados (había un `if (error) {}` vacío). El cierre automático de la operación avisa si no pudo verificarse.
+  - Buscadores de clientes (Admin, Miami Ingreso, Manifiesto), vendedores, responsables de soporte, actividad de la cotización y recibo de pago.
+  - Cliente de una solicitud de WhatsApp: se distingue el error de carga de "ya no está disponible".
+  - Se mantienen sin cambio 22 lecturas que fallan de forma segura: autenticación que redirige, destinatarios de notificaciones y valores por defecto equivalentes.
+- **4. Fechas:** 24 formatos directos pasan a `formatDate`/`formatDateTime` (DD/MM/YYYY) en 18 archivos. Corrige dos errores reales:
+  - `toLocaleDateString()` sin locale en Clientes mostraba M/D/YYYY en navegadores en inglés;
+  - `new Date('YYYY-MM-DD')` se interpretaba en UTC y mostraba el día anterior en Honduras.
+  - Se conservan las etiquetas de calendario (día de la semana, mes del calendario de Ventas).
+- Archivos: 48 en `src/app/(protected)`, `src/app/portal` y `src/components`. SQL: ninguno.
+- Validaciones:
+  - `npx tsc --noEmit`, 770/770 pruebas, `npm run lint:ci` con 0 regresiones, `check:finance-ui`, `npm run build` (134/134 páginas) y `git diff --check`.
+  - Detector unslop: `placeholder-label` bajó de 211 a 170 (el resto son campos con `FormField`/`label` que el detector no reconoce) y `focus-removed` de 11 a 10. Los `clickable-div` restantes tienen alternativa de teclado o son `role="option"`.
+- Riesgos / pendiente:
+  - Probar con teclado y lector de pantalla Miami Embarques, Manifiestos, editar cotización, Proveedores y Agentes.
+  - Revisar que los nuevos avisos no aparezcan en condiciones normales: solo se disparan con `error` de Supabase.
+
 ### 04/12/2026 - UX-DARK-AUDIT-01 - Variantes de modo oscuro faltantes en ERP y portal
 
 - Estado: publicado en Production el 04/12/2026, commit funcional `d9c8d42`. Revisión visual autenticada en modo oscuro pendiente.

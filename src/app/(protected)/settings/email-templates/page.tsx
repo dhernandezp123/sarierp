@@ -9,6 +9,7 @@ import { useUser } from '../../../../hooks/useUser'
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog'
 import { PageSkeleton } from '@/src/components/ui/page-skeleton'
 import { cardClass, fieldClass, primaryButtonClass, secondaryButtonClass } from '@/src/lib/ui-classes'
+import { formatDate } from '@/src/lib/format'
 import {
   UnsavedChangesGuard,
   markFormSaved,
@@ -55,12 +56,7 @@ const PREVIEW_VARS: Record<string, Record<string, string>> = {
 
 function formatUpdatedAt(value: string | null) {
   if (!value) return null
-  const date = new Date(value)
-  return date.toLocaleDateString('es-HN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+  return formatDate(value)
 }
 
 export default function EmailTemplatesPage() {

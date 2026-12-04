@@ -72,7 +72,7 @@ import {
   DialogTitle,
 } from '@/src/components/ui/dialog'
 import { OperationDialogContent } from '@/src/components/operations/OperationDialog'
-import { formatDate } from '@/src/lib/format'
+import { formatDate, formatDateTime } from '@/src/lib/format'
 import { operationsReturnHref } from '@/src/lib/operations-navigation'
 import { loadCurrentCompanySettings } from '@/src/lib/company-settings'
 import {
@@ -567,12 +567,13 @@ export default function RoutingDetailPage() {
       const quotationId = data.quotation_id || data.quotation?.id
 
       if (quotationId) {
-        const { data: selectedAgentData } = await supabase
+        const { data: selectedAgentData, error: selectedAgentError } = await supabase
           .from('agent_quotes')
           .select('*')
           .eq('quotation_id', quotationId)
           .eq('is_selected', true)
           .maybeSingle()
+        if (selectedAgentError) toast.warning('No se pudo cargar la tarifa seleccionada del agente; los datos del carrier pueden faltar. Recarga para reintentar.')
 
         setSelectedAgent(selectedAgentData || null)
 
@@ -581,9 +582,7 @@ export default function RoutingDetailPage() {
           .select('quantity')
           .eq('quotation_id', quotationId)
 
-        if (quotationContainersError) {
-          // non-fatal: containers section just won't render
-        }
+        if (quotationContainersError) toast.warning('No se pudieron cargar los contenedores cotizados; el total mostrado puede estar incompleto.')
 
         const quotationContainerTotal = (quotationContainersData || []).reduce(
           (total, container) => total + Number(container.quantity || 0),
@@ -2006,13 +2005,7 @@ export default function RoutingDetailPage() {
                           </p>
                         </div>
                         <span className="shrink-0 text-xs text-slate-400 dark:text-slate-500">
-                          {new Date(event.date).toLocaleString('es-HN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {formatDateTime(event.date)}
                         </span>
                       </div>
 

@@ -388,21 +388,21 @@ export function SupplierPayableDetail({ id: requestedId, embedded = false, onBus
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Fecha de pago</label>
-                <input type="date" max={toDateInputValue()} value={pagoForm.fecha_pago} onChange={setP('fecha_pago')} className={fieldClass} />
+                <input aria-label="Fecha de pago" type="date" max={toDateInputValue()} value={pagoForm.fecha_pago} onChange={setP('fecha_pago')} className={fieldClass} />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Metodo de pago</label>
-                <select value={pagoForm.metodo_pago} onChange={setP('metodo_pago')} className={fieldClass}>
+                <select aria-label="Metodo de pago" value={pagoForm.metodo_pago} onChange={setP('metodo_pago')} className={fieldClass}>
                   {['Transferencia', 'Cheque', 'Efectivo', 'Otro'].map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Referencia / No. cheque</label>
-                <input value={pagoForm.referencia} onChange={setP('referencia')} className={fieldClass} placeholder="REF-001" />
+                <input aria-label="Referencia / No. cheque" value={pagoForm.referencia} onChange={setP('referencia')} className={fieldClass} placeholder="REF-001" />
               </div>
               <div className="md:col-span-2">
                 <label className="mb-1 block text-xs font-medium text-slate-500">Notas</label>
-                <input value={pagoForm.notas} onChange={setP('notas')} className={fieldClass} />
+                <input aria-label="Notas" value={pagoForm.notas} onChange={setP('notas')} className={fieldClass} />
               </div>
             </div>
             <div className="mt-3 flex gap-2">
@@ -504,7 +504,7 @@ export function SupplierPayableDetail({ id: requestedId, embedded = false, onBus
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Tipo</label>
-                <select
+                <select aria-label="Tipo"
                   value={ncNdForm.tipo}
                   onChange={(e) => setNcNdForm((f) => ({ ...f, tipo: e.target.value }))}
                   className={fieldClass}
@@ -535,7 +535,7 @@ export function SupplierPayableDetail({ id: requestedId, embedded = false, onBus
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Fecha</label>
-                <input
+                <input aria-label="Fecha"
                   type="date"
                   value={ncNdForm.fecha}
                   onChange={(e) => setNcNdForm((f) => ({ ...f, fecha: e.target.value }))}

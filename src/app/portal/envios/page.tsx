@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { supabase } from '@/src/lib/supabase/client'
+import { formatDate } from '@/src/lib/format'
 import {
   PortalCard,
   PortalEmptyState,
@@ -64,8 +65,7 @@ const SERVICE_COLOR: Record<string, string> = {
 
 function fmt(date: string | null) {
   if (!date) return null
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' })
+  return formatDate(date)
 }
 
 const FILTERS = ['Todos', 'FCL', 'LCL', 'Aéreo', 'Terrestre', 'Courier', 'Aduanas'] as const

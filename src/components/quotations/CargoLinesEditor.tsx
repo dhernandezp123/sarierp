@@ -152,7 +152,7 @@ export function CargoLinesEditor({
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <div className="flex flex-col gap-1">
                       <label className={lineLabelClass}>Cant.</label>
-                      <input
+                      <input aria-label="Cant."
                         type="number"
                         min="1"
                         step="any"
@@ -165,7 +165,7 @@ export function CargoLinesEditor({
 
                     <div className="flex flex-col gap-1">
                       <label className={lineLabelClass}>Bulto</label>
-                      <select
+                      <select aria-label="Bulto"
                         value={line.packageType}
                         onChange={(e) =>
                           updateLine(line.id, {
@@ -182,7 +182,7 @@ export function CargoLinesEditor({
 
                     <div className="flex flex-col gap-1">
                       <label className={lineLabelClass}>Volumen</label>
-                      <select
+                      <select aria-label="Volumen"
                         value={lineVolumeMode}
                         onChange={(e) =>
                           updateLine(line.id, {
@@ -199,7 +199,7 @@ export function CargoLinesEditor({
                     {lineVolumeMode === 'dimensions' ? (
                       <div className="flex flex-col gap-1">
                         <label className={lineLabelClass}>Unidad</label>
-                        <select
+                        <select aria-label="Unidad"
                           value={line.dimensionUnit}
                           onChange={(e) =>
                             updateLine(line.id, {
@@ -217,7 +217,7 @@ export function CargoLinesEditor({
                     ) : (
                       <div className="flex flex-col gap-1">
                         <label className={lineLabelClass}>CBM total de la línea</label>
-                        <input
+                        <input aria-label="CBM total de la línea"
                           type="number"
                           min="0"
                           step="any"

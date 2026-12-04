@@ -63,12 +63,13 @@ export default function MiamiIngresoPage() {
     if (!assignClient || clientSearch.trim().length < 2) { setClientResults([]); return }
     let current = true
     const timeout = setTimeout(async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('clientes')
         .select('id, nombre, codigo_cliente')
         .ilike('nombre', `%${clientSearch}%`)
         .is('deleted_at', null)
         .limit(8)
+      if (error) toast.error('No se pudo buscar clientes. Intenta de nuevo.', { id: 'client-search-error' })
       if (current) { setClientResults((data ?? []) as ClienteOption[]); setSearchOpen(true) }
     }, 250)
     return () => { current = false; clearTimeout(timeout) }
@@ -176,15 +177,15 @@ export default function MiamiIngresoPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Tipo de carga</label>
-              <select value={form.tipo_carga} onChange={set('tipo_carga')} className={fieldClass}>
+              <label htmlFor="ingreso-page-tipo-de-carga" className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Tipo de carga</label>
+              <select id="ingreso-page-tipo-de-carga" value={form.tipo_carga} onChange={set('tipo_carga')} className={fieldClass}>
                 {TIPOS_CARGA.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Carrier</label>
-              <select value={form.carrier} onChange={set('carrier')} className={fieldClass}>
+              <select aria-label="Carrier" value={form.carrier} onChange={set('carrier')} className={fieldClass}>
                 <option value="">Seleccionar carrier...</option>
                 {carriers.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -192,13 +193,14 @@ export default function MiamiIngresoPage() {
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">Peso</label>
+                <label htmlFor="miami-ingreso-peso" className="block text-xs font-medium text-slate-500 dark:text-slate-400">Peso ({weightUnit})</label>
                 <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
                   {(['lbs', 'kg'] as const).map(u => (
                     <button
                       key={u}
                       type="button"
                       onClick={() => setWeightUnit(u)}
+                      aria-pressed={weightUnit === u}
                       className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition ${
                         weightUnit === u
                           ? 'bg-blue-600 text-white'
@@ -210,7 +212,7 @@ export default function MiamiIngresoPage() {
                   ))}
                 </div>
               </div>
-              <input type="number" step="0.01" min="0" value={form.weight} onChange={set('weight')} placeholder="0.00" className={fieldClass} />
+              <input id="miami-ingreso-peso" type="number" step="0.01" min="0" value={form.weight} onChange={set('weight')} placeholder="0.00" className={fieldClass} />
               {parseFloat(form.weight) > 0 && (
                 <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                   ≈ {weightUnit === 'lbs'
@@ -255,12 +257,12 @@ export default function MiamiIngresoPage() {
           <h2 className="mb-4 font-semibold text-slate-900 dark:text-white">Descripción y notas</h2>
           <div className="space-y-3">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Contenido / descripción</label>
-              <input value={form.description} onChange={set('description')} placeholder="Descripción del contenido..." className={fieldClass} />
+              <label htmlFor="ingreso-page-contenido-descripcion" className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Contenido / descripción</label>
+              <input id="ingreso-page-contenido-descripcion" value={form.description} onChange={set('description')} placeholder="Descripción del contenido..." className={fieldClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Notas internas</label>
-              <textarea
+              <label htmlFor="ingreso-page-notas-internas" className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Notas internas</label>
+              <textarea id="ingreso-page-notas-internas"
                 value={form.notes}
                 onChange={e => setForm(prev => ({ ...prev, notes: e.target.value }))}
                 rows={2}
@@ -291,7 +293,7 @@ export default function MiamiIngresoPage() {
 
           {assignClient && (
             <div className="relative mt-4">
-              <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Buscar cliente</label>
+              <label htmlFor="miami-ingreso-cliente" className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">Buscar cliente</label>
               {selectedClient ? (
                 <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -307,6 +309,8 @@ export default function MiamiIngresoPage() {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
+                    id="miami-ingreso-cliente"
+                    type="search"
                     value={clientSearch}
                     onChange={e => setClientSearch(e.target.value)}
                     placeholder="Escribe el nombre del cliente..."

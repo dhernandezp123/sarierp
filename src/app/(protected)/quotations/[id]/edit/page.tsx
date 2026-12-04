@@ -1091,8 +1091,8 @@ export default function EditQuotationPage() {
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Tipo de cotización</label>
-              <select
+                <label htmlFor="edit-page-tipo-de-cotizacion" className={formLabelClass}>Tipo de cotización</label>
+              <select id="edit-page-tipo-de-cotizacion"
                 name="quote_type"
                 value={formData.quote_type || ''}
                 onChange={(e) => requestQuoteTypeChange(e.target.value)}
@@ -1111,8 +1111,8 @@ export default function EditQuotationPage() {
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Válida hasta</label>
-              <input
+                <label htmlFor="edit-page-valida-hasta" className={formLabelClass}>Válida hasta</label>
+              <input id="edit-page-valida-hasta"
                 type="date"
                 name="valid_until"
                 value={formData.valid_until || ''}
@@ -1122,8 +1122,8 @@ export default function EditQuotationPage() {
               </div>
 
               {!isCustomsFlow && <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Incoterm</label>
-              <select
+                <label htmlFor="edit-page-incoterm" className={formLabelClass}>Incoterm</label>
+              <select id="edit-page-incoterm"
                 name="incoterm"
                 value={formData.incoterm || ''}
                 onChange={handleChange}
@@ -1141,8 +1141,8 @@ export default function EditQuotationPage() {
               </div>}
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Nombre de contacto</label>
-              <input
+                <label htmlFor="edit-page-nombre-de-contacto" className={formLabelClass}>Nombre de contacto</label>
+              <input id="edit-page-nombre-de-contacto"
                 name="contact_name"
                 placeholder="Nombre de contacto"
                 value={formData.contact_name || ''}
@@ -1152,8 +1152,8 @@ export default function EditQuotationPage() {
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Email de contacto</label>
-              <input
+                <label htmlFor="edit-page-email-de-contacto" className={formLabelClass}>Email de contacto</label>
+              <input id="edit-page-email-de-contacto"
                 name="contact_email"
                 placeholder="Email de contacto"
                 value={formData.contact_email || ''}
@@ -1163,8 +1163,8 @@ export default function EditQuotationPage() {
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Teléfono de contacto</label>
-              <input
+                <label htmlFor="edit-page-telefono-de-contacto" className={formLabelClass}>Teléfono de contacto</label>
+              <input id="edit-page-telefono-de-contacto"
                 name="contact_phone"
                 placeholder="Teléfono de contacto"
                 value={formData.contact_phone || ''}
@@ -1203,25 +1203,25 @@ export default function EditQuotationPage() {
 
             <div className="grid gap-4 md:grid-cols-3">
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Origen</label>
-                <input list="countries" name="origen" placeholder="Origen" value={formData.origen || ''} onChange={handleChange} className={fieldClass} />
+                <label htmlFor="edit-page-origen" className={formLabelClass}>Origen</label>
+                <input id="edit-page-origen" list="countries" name="origen" placeholder="Origen" value={formData.origen || ''} onChange={handleChange} className={fieldClass} />
               </div>
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Destino</label>
-                <input list="countries" name="destino" placeholder="Destino" value={formData.destino || ''} onChange={handleChange} className={fieldClass} />
+                <label htmlFor="edit-page-destino" className={formLabelClass}>Destino</label>
+                <input id="edit-page-destino" list="countries" name="destino" placeholder="Destino" value={formData.destino || ''} onChange={handleChange} className={fieldClass} />
               </div>
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Puerto origen</label>
-                <input list="originPorts" name="puerto_origen" placeholder="Puerto origen" value={formData.puerto_origen || ''} onChange={handleChange} className={fieldClass} />
+                <label htmlFor="edit-page-puerto-origen" className={formLabelClass}>Puerto origen</label>
+                <input id="edit-page-puerto-origen" list="originPorts" name="puerto_origen" placeholder="Puerto origen" value={formData.puerto_origen || ''} onChange={handleChange} className={fieldClass} />
               </div>
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Puerto destino</label>
-                <input list="destinationPorts" name="puerto_destino" placeholder="Puerto destino" value={formData.puerto_destino || ''} onChange={handleChange} className={fieldClass} />
+                <label htmlFor="edit-page-puerto-destino" className={formLabelClass}>Puerto destino</label>
+                <input id="edit-page-puerto-destino" list="destinationPorts" name="puerto_destino" placeholder="Puerto destino" value={formData.puerto_destino || ''} onChange={handleChange} className={fieldClass} />
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Dirección de entrega</label>
-              <textarea
+                <label htmlFor="edit-page-direccion-de-entrega" className={formLabelClass}>Dirección de entrega</label>
+              <textarea id="edit-page-direccion-de-entrega"
                 name="delivery_address"
                 placeholder="Dirección de entrega"
                 value={formData.delivery_address || ''}
@@ -1231,8 +1231,8 @@ export default function EditQuotationPage() {
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Naviera de preferencia</label>
-              <input
+                <label htmlFor="edit-page-naviera-de-preferencia" className={formLabelClass}>Naviera de preferencia</label>
+              <input id="edit-page-naviera-de-preferencia"
                 name="preferred_carrier"
                 placeholder="Naviera de preferencia"
                 value={formData.preferred_carrier || ''}
@@ -1242,8 +1242,8 @@ export default function EditQuotationPage() {
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Tiempo de tránsito</label>
-              <input
+                <label htmlFor="edit-page-tiempo-de-transito" className={formLabelClass}>Tiempo de tránsito</label>
+              <input id="edit-page-tiempo-de-transito"
                 name="transit_time"
                 placeholder="Tiempo de tránsito"
                 value={formData.transit_time || ''}
@@ -1253,8 +1253,8 @@ export default function EditQuotationPage() {
               </div>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Target rate</label>
-              <input
+                <label htmlFor="edit-page-target-rate" className={formLabelClass}>Target rate</label>
+              <input id="edit-page-target-rate"
                 name="target_rate"
                 placeholder="Target rate"
                 value={formData.target_rate || ''}
@@ -1265,8 +1265,8 @@ export default function EditQuotationPage() {
 
               {formData.incoterm === 'EXW' && (
                 <div className={`${fieldGroupClass} md:col-span-2`}>
-                  <label className={formLabelClass}>Dirección de recolección EXW</label>
-                <textarea
+                  <label htmlFor="edit-page-direccion-de-recoleccion-exw" className={formLabelClass}>Dirección de recolección EXW</label>
+                <textarea id="edit-page-direccion-de-recoleccion-exw"
                   name="pickup_address"
                   placeholder="Dirección de recolección EXW"
                   value={formData.pickup_address || ''}
@@ -1285,8 +1285,8 @@ export default function EditQuotationPage() {
               {!isMiamiFlow && <div className="grid gap-4 lg:grid-cols-2">
                 <div className="space-y-4">
                   <div className={fieldGroupClass}>
-                    <label className={formLabelClass}>Commodity / descripción de la carga</label>
-                    <input
+                    <label htmlFor="edit-page-commodity-descripcion-de-la-carga" className={formLabelClass}>Commodity / descripción de la carga</label>
+                    <input id="edit-page-commodity-descripcion-de-la-carga"
                       name="commodity"
                       placeholder="Commodity/Descripción de la carga *"
                       value={formData.commodity || ''}
@@ -1296,8 +1296,8 @@ export default function EditQuotationPage() {
                   </div>
 
                   <div className={fieldGroupClass}>
-                    <label className={formLabelClass}>Tipo de empaque</label>
-                    <select
+                    <label htmlFor="edit-page-tipo-de-empaque" className={formLabelClass}>Tipo de empaque</label>
+                    <select id="edit-page-tipo-de-empaque"
                       name="package_type"
                       value={formData.package_type || ''}
                       onChange={handleChange}
@@ -1314,8 +1314,8 @@ export default function EditQuotationPage() {
                 </div>
 
                 <div className={fieldGroupClass}>
-                  <label className={formLabelClass}>Detalles del empaque / observaciones de carga</label>
-                  <textarea
+                  <label htmlFor="edit-page-detalles-del-empaque-observaciones-de-ca" className={formLabelClass}>Detalles del empaque / observaciones de carga</label>
+                  <textarea id="edit-page-detalles-del-empaque-observaciones-de-ca"
                     name="package_details"
                     placeholder="Detalles del empaque / dimensiones / observaciones de carga"
                     value={formData.package_details || ''}
@@ -1403,8 +1403,8 @@ export default function EditQuotationPage() {
               </h2>
 
               <div className={fieldGroupClass}>
-                <label className={formLabelClass}>Notas internas para Pricing</label>
-                <textarea
+                <label htmlFor="edit-page-notas-internas-para-pricing" className={formLabelClass}>Notas internas para Pricing</label>
+                <textarea id="edit-page-notas-internas-para-pricing"
                   name="pricing_notes"
                   value={formData.pricing_notes || ''}
                   onChange={handleChange}
@@ -1420,8 +1420,8 @@ export default function EditQuotationPage() {
                 </h2>
 
                 <div className={fieldGroupClass}>
-                  <label className={formLabelClass}>Notas comerciales para el PDF</label>
-                  <textarea
+                  <label htmlFor="edit-page-notas-comerciales-para-el-pdf" className={formLabelClass}>Notas comerciales para el PDF</label>
+                  <textarea id="edit-page-notas-comerciales-para-el-pdf"
                     name="client_notes"
                     value={formData.client_notes || ''}
                     onChange={handleChange}

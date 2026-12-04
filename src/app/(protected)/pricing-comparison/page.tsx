@@ -638,12 +638,16 @@ function PricingComparisonContent() {
   }
 
   const fetchAgents = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('agents')
       .select('*')
       .eq('active', true)
       .order('name', { ascending: true })
 
+    if (error) {
+      toast.error('No se pudo cargar la lista de agentes. Recarga la página.')
+      return
+    }
     setAgents(data || [])
   }
 
@@ -769,20 +773,23 @@ function PricingComparisonContent() {
       quote.service_product ||
       (normalizeText(quote.quote_type) === 'fcl' ? 'other_origin_fcl' : null)
 
-    const { data: ratesData } = await supabase
+    const { data: ratesData, error: ratesError } = await supabase
       .from('client_rates')
       .select('rate_code, rate_label, category, unit, currency, amount, notes, is_active, miami_rate_destination')
       .eq('cliente_id', quote.cliente_id)
       .eq('is_active', true)
 
-    const { data: surchargeData } = surchargeServiceProduct
+    const { data: surchargeData, error: surchargeError } = surchargeServiceProduct
       ? await supabase
           .from('surcharge_rules')
           .select('code, label, rate_per_lbs, rate_per_ft3, fixed_amount, minimum_amount, currency')
           .eq('service_product', surchargeServiceProduct)
           .eq('is_active', true)
-      : { data: [] }
+      : { data: [], error: null }
 
+    if ((ratesError || surchargeError) && selectedQuoteIdRef.current === quote.id) {
+      toast.error('No se pudieron cargar las tarifas del cliente o los recargos. Los cálculos automáticos no las incluyen; recarga antes de aprobar.')
+    }
     if (selectedQuoteIdRef.current === quote.id) {
       setClientRates(selectMiamiDestinationRates((ratesData || []) as ClientRate[], normalizeMiamiRateDestination(quote.miami_rate_destination)))
       setSurchargeRules((surchargeData || []) as SurchargeRule[])
@@ -861,12 +868,13 @@ function PricingComparisonContent() {
 
   const fetchAgentRouteRates = async (agentId: string) => {
     if (!agentId) { setAgentRouteRates([]); return }
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('agent_route_rates')
       .select('*')
       .eq('agent_id', agentId)
       .order('valid_until', { ascending: false })
-    setAgentRouteRates(data || [])
+    if (error) toast.error('No se pudieron cargar las tarifas por ruta de este agente.')
+    setAgentRouteRates(error ? [] : data || [])
   }
 
   const applyAgentRouteRate = (rate: any) => {
@@ -6549,8 +6557,8 @@ const profitabilityColor =
 
           <div className="space-y-4">
             <div>
-              <label className={labelClass}>Descripción</label>
-              <input
+              <label htmlFor="pricing-comparison-descripcion" className={labelClass}>Descripción</label>
+              <input id="pricing-comparison-descripcion"
                 value={miamiChargeForm.description}
                 onChange={(e) =>
                   setMiamiChargeForm({
@@ -6563,8 +6571,8 @@ const profitabilityColor =
             </div>
 
             <div>
-              <label className={labelClass}>Categoría</label>
-              <select
+              <label htmlFor="pricing-comparison-categoria" className={labelClass}>Categoría</label>
+              <select id="pricing-comparison-categoria"
                 value={miamiChargeForm.category}
                 onChange={(e) =>
                   setMiamiChargeForm({
@@ -6582,8 +6590,8 @@ const profitabilityColor =
             </div>
 
             <div>
-              <label className={labelClass}>Venta USD</label>
-              <input
+              <label htmlFor="pricing-comparison-venta-usd" className={labelClass}>Venta USD</label>
+              <input id="pricing-comparison-venta-usd"
                 type="number"
                 min="0"
                 step="0.01"
@@ -6613,8 +6621,8 @@ const profitabilityColor =
             </label>
 
             <div>
-              <label className={labelClass}>Proveedor</label>
-              <input
+              <label htmlFor="pricing-comparison-proveedor" className={labelClass}>Proveedor</label>
+              <input id="pricing-comparison-proveedor"
                 value={miamiChargeForm.supplier}
                 onChange={(e) =>
                   setMiamiChargeForm({
@@ -6627,8 +6635,8 @@ const profitabilityColor =
             </div>
 
             <div>
-              <label className={labelClass}>Notas</label>
-              <textarea
+              <label htmlFor="pricing-comparison-notas" className={labelClass}>Notas</label>
+              <textarea id="pricing-comparison-notas"
                 value={miamiChargeForm.notes}
                 onChange={(e) =>
                   setMiamiChargeForm({

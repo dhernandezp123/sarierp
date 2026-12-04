@@ -695,13 +695,13 @@ export default function VentasPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Desde</label>
-                      <input type="time" className={fieldClass} value={form.hora_inicio}
+                      <label htmlFor="ventas-page-desde" className="text-xs font-medium text-slate-500 dark:text-slate-400">Desde</label>
+                      <input id="ventas-page-desde" type="time" className={fieldClass} value={form.hora_inicio}
                         onChange={(e) => setForm((f) => ({ ...f, hora_inicio: e.target.value }))} />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Hasta</label>
-                      <input type="time" className={fieldClass} value={form.hora_fin}
+                      <label htmlFor="ventas-page-hasta" className="text-xs font-medium text-slate-500 dark:text-slate-400">Hasta</label>
+                      <input id="ventas-page-hasta" type="time" className={fieldClass} value={form.hora_fin}
                         onChange={(e) => setForm((f) => ({ ...f, hora_fin: e.target.value }))} />
                     </div>
                   </div>
@@ -749,8 +749,8 @@ export default function VentasPage() {
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Contacto</label>
-                      <input className={fieldClass} placeholder="Nombre del contacto"
+                      <label htmlFor="ventas-page-contacto" className="text-xs font-medium text-slate-500 dark:text-slate-400">Contacto</label>
+                      <input id="ventas-page-contacto" className={fieldClass} placeholder="Nombre del contacto"
                         value={form.nombre_prospecto}
                         onChange={(e) => setForm((f) => ({ ...f, nombre_prospecto: e.target.value }))} />
                     </div>
@@ -793,15 +793,15 @@ export default function VentasPage() {
                 </p>
                 <div className="space-y-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Comentarios</label>
-                    <textarea rows={3} className={`${fieldClass} resize-y`}
+                    <label htmlFor="ventas-page-comentarios" className="text-xs font-medium text-slate-500 dark:text-slate-400">Comentarios</label>
+                    <textarea id="ventas-page-comentarios" rows={3} className={`${fieldClass} resize-y`}
                       placeholder="¿Qué se trató en la visita o llamada?"
                       value={form.comentarios}
                       onChange={(e) => setForm((f) => ({ ...f, comentarios: e.target.value }))} />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Resultado</label>
-                    <textarea rows={2} className={`${fieldClass} resize-y`}
+                    <label htmlFor="ventas-page-resultado" className="text-xs font-medium text-slate-500 dark:text-slate-400">Resultado</label>
+                    <textarea id="ventas-page-resultado" rows={2} className={`${fieldClass} resize-y`}
                       placeholder="¿Cuál fue el compromiso o acuerdo alcanzado?"
                       value={form.resultado}
                       onChange={(e) => setForm((f) => ({ ...f, resultado: e.target.value }))} />
@@ -816,14 +816,14 @@ export default function VentasPage() {
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Acción pendiente</label>
-                    <input className={fieldClass} placeholder="Ej: Enviar cotización, Agendar visita..."
+                    <label htmlFor="ventas-page-accion-pendiente" className="text-xs font-medium text-slate-500 dark:text-slate-400">Acción pendiente</label>
+                    <input id="ventas-page-accion-pendiente" className={fieldClass} placeholder="Ej: Enviar cotización, Agendar visita..."
                       value={form.proxima_accion}
                       onChange={(e) => setForm((f) => ({ ...f, proxima_accion: e.target.value }))} />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Fecha límite</label>
-                    <input type="date" className={fieldClass} value={form.fecha_proxima_accion}
+                    <label htmlFor="ventas-page-fecha-limite" className="text-xs font-medium text-slate-500 dark:text-slate-400">Fecha límite</label>
+                    <input id="ventas-page-fecha-limite" type="date" className={fieldClass} value={form.fecha_proxima_accion}
                       onChange={(e) => setForm((f) => ({ ...f, fecha_proxima_accion: e.target.value }))} />
                   </div>
                 </div>
@@ -940,7 +940,7 @@ export default function VentasPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-48 flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <input className={`${fieldClass} pl-9`} placeholder="Buscar cliente o empresa..."
+              <input aria-label="Buscar cliente o empresa" type="search" className={`${fieldClass} pl-9`} placeholder="Buscar cliente o empresa..."
                 value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <select className={fieldClass} value={filterPeriod}

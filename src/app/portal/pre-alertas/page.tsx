@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell, Plus, CheckCircle2, Clock, XCircle } from 'lucide-react'
-import { formatDateShort } from '@/src/lib/format'
+import { formatDateShort, formatDate } from '@/src/lib/format'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { supabase } from '@/src/lib/supabase/client'
 import { useUser } from '@/src/hooks/useUser'
@@ -135,7 +135,7 @@ export default function PortalPreAlertasPage() {
                       {a.description && <span> · {a.description}</span>}
                     </p>
                     <div className="mt-1 flex items-center gap-3 text-xs text-slate-400">
-                      <span>Creada {new Date(a.created_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' })}</span>
+                      <span>Creada {formatDate(a.created_at)}</span>
                       {a.expected_date && (
                         <span className="text-amber-500">
                           Est. {formatDateShort(a.expected_date)}

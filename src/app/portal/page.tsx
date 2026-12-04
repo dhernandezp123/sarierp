@@ -10,6 +10,7 @@ import { supabase } from '@/src/lib/supabase/client'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { portalPackageStatus } from '@/src/lib/portal'
 import { useUser } from '@/src/hooks/useUser'
+import { formatDate } from '@/src/lib/format'
 
 type PackageRow = {
   id: string
@@ -70,8 +71,7 @@ function shipmentStatusColor(status: string): string {
 
 function fmt(date: string | null) {
   if (!date) return null
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' })
+  return formatDate(date)
 }
 
 export default function PortalDashboard() {
@@ -290,7 +290,7 @@ export default function PortalDashboard() {
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-mono text-sm font-semibold text-slate-900 dark:text-white">{p.tracking_number}</p>
                     <p className="text-xs text-slate-400">
-                      {p.carrier ?? 'Sin carrier'} · {new Date(p.received_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' })}
+                      {p.carrier ?? 'Sin carrier'} · {formatDate(p.received_at)}
                       {p.warehouse_number && <span className="ml-1 text-slate-500">· WH: {p.warehouse_number}</span>}
                     </p>
                   </div>

@@ -425,11 +425,12 @@ export default function InvoiceDetailPage() {
     const paymentId = treasury.accounts.length?(data as {payment_id:string}|null)?.payment_id:(data as { payment_id: string }[] | null)?.[0]?.payment_id
     bankRequest.current={signature:'',id:''}
     if (invoice.payment_condition === 'Contado' && paymentId) {
-      const { data: paymentData } = await supabase
+      const { data: paymentData, error: receiptError } = await supabase
         .from('invoice_payments')
         .select('*, invoice_payment_splits(*)')
         .eq('id', paymentId)
         .single()
+      if (receiptError) toast.warning('El pago quedó registrado, pero no se pudo abrir el recibo. Búscalo en el historial de pagos.')
       if (paymentData) {
         setReceiptPayment({
           ...paymentData,

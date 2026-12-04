@@ -126,11 +126,11 @@ export function SupplierForm({onCreated,onCancel,onSavingChange}: {onCreated:(id
           <FormField as="div" label="Tipo de proveedor" required><SupplierTypeSelect types={catalog.types} value={form.tipo} onChange={value=>setForm(p=>({...p,tipo:value}))} loading={catalog.loading} error={catalog.error}/></FormField>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">RTN / Tax ID</label>
-            <input value={form.rtn} onChange={set('rtn')} className={fieldClass} placeholder="Numero de registro tributario" />
+            <input aria-label="RTN / Tax ID" value={form.rtn} onChange={set('rtn')} className={fieldClass} placeholder="Numero de registro tributario" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Pais</label>
-            <select value={form.pais} onChange={set('pais')} className={fieldClass}>
+            <select aria-label="Pais" value={form.pais} onChange={set('pais')} className={fieldClass}>
               <option value="">Seleccionar...</option>
               {PAISES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
@@ -138,7 +138,7 @@ export function SupplierForm({onCreated,onCancel,onSavingChange}: {onCreated:(id
           {form.tipo === 'Agente' && (
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-500">Vincular a Agente del sistema</label>
-              <select value={form.agente_id} onChange={set('agente_id')} className={fieldClass}>
+              <select aria-label="Vincular a Agente del sistema" value={form.agente_id} onChange={set('agente_id')} className={fieldClass}>
                 <option value="">Sin vincular</option>
                 {agentes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
@@ -152,15 +152,15 @@ export function SupplierForm({onCreated,onCancel,onSavingChange}: {onCreated:(id
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Nombre de contacto</label>
-            <input value={form.contacto} onChange={set('contacto')} className={fieldClass} placeholder="Persona de contacto" />
+            <input aria-label="Nombre de contacto" value={form.contacto} onChange={set('contacto')} className={fieldClass} placeholder="Persona de contacto" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Email</label>
-            <input type="email" value={form.email} onChange={set('email')} className={fieldClass} placeholder="contacto@proveedor.com" />
+            <input aria-label="Email" type="email" value={form.email} onChange={set('email')} className={fieldClass} placeholder="contacto@proveedor.com" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Telefono</label>
-            <input value={form.telefono} onChange={set('telefono')} className={fieldClass} placeholder="+1 (305) 000-0000" />
+            <input aria-label="Telefono" value={form.telefono} onChange={set('telefono')} className={fieldClass} placeholder="+1 (305) 000-0000" />
           </div>
         </div>
       </section>
@@ -170,19 +170,19 @@ export function SupplierForm({onCreated,onCancel,onSavingChange}: {onCreated:(id
         <div className="finance-field-row gap-4 ">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Moneda</label>
-            <select value={form.moneda} onChange={set('moneda')} className={fieldClass}>
+            <select aria-label="Moneda" value={form.moneda} onChange={set('moneda')} className={fieldClass}>
               {MONEDAS.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Terminos de pago (dias)</label>
-            <NumberInput numericKind="integer" type="number" min="0" value={form.terminos_pago} onChange={set('terminos_pago')}  />
+            <NumberInput aria-label="Terminos de pago (dias)" numericKind="integer" type="number" min="0" value={form.terminos_pago} onChange={set('terminos_pago')}  />
           </div>
           <FormField label="Dirección" className="md:col-span-2"><input maxLength={1000} value={form.direccion} onChange={set('direccion')} className={fieldClass}/></FormField>
           <FormField as="div" label="Cuenta de gasto predeterminada" hint="Se propone en compras nuevas y puede cambiarse por documento o línea." className="md:col-span-2"><SupplierExpenseAccountSelect accounts={accounting.data?.accounts||[]} value={form.default_expense_account_id} onChange={id=>setForm(p=>({...p,default_expense_account_id:id}))} disabled={saving||accounting.loading}/>{accounting.error&&<span role="alert" className="text-xs text-red-600">{accounting.error}</span>}</FormField>
           <div className="md:col-span-2">
             <label className="mb-1 block text-xs font-medium text-slate-500">Notas internas</label>
-            <textarea rows={3} value={form.notas} onChange={set('notas')} className={`${fieldClass} min-h-20`} placeholder="Condiciones especiales, instrucciones de pago..." />
+            <textarea aria-label="Notas internas" rows={3} value={form.notas} onChange={set('notas')} className={`${fieldClass} min-h-20`} placeholder="Condiciones especiales, instrucciones de pago..." />
           </div>
         </div>
       </section>

@@ -83,10 +83,12 @@ export default function ActivityCenterPage() {
 
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <input
+          type="search"
+          aria-label="Buscar actividad"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar actividad..."
-          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white md:max-w-sm"
+          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-blue-400 dark:focus:ring-blue-950 md:max-w-sm"
         />
 
         <select

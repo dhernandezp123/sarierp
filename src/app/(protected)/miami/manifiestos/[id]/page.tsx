@@ -15,6 +15,7 @@ import { Breadcrumbs } from '@/src/components/ui/Breadcrumbs'
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog'
 import { TableSkeleton } from '@/src/components/ui/TableSkeleton'
 import { NewCarrierModal } from '@/src/components/miami/NewCarrierModal'
+import { formatDate } from '@/src/lib/format'
 
 type Manifest = {
   id: string
@@ -89,12 +90,13 @@ export default function ManifiestoDetailPage() {
     if (!assignPackageId || clientSearch.trim().length < 2) { setClientResults([]); return }
     let current = true
     const t = setTimeout(async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('clientes')
         .select('id, nombre, codigo_cliente')
         .ilike('nombre', `%${clientSearch}%`)
         .is('deleted_at', null)
         .limit(8)
+      if (error) toast.error('No se pudo buscar clientes. Intenta de nuevo.', { id: 'client-search-error' })
       if (current) setClientResults((data ?? []) as ClienteOption[])
     }, 250)
     return () => { current = false; clearTimeout(t) }
@@ -375,8 +377,8 @@ export default function ManifiestoDetailPage() {
           </div>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {manifest.carrier && `${manifest.carrier} · `}
-            {manifest.total_packages} paquetes · Creado {new Date(manifest.created_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'long', year: 'numeric' })}
-            {manifest.closed_at && ` · Cerrado ${new Date(manifest.closed_at).toLocaleDateString('es-HN', { day: '2-digit', month: 'short' })}`}
+            {manifest.total_packages} paquetes · Creado {formatDate(manifest.created_at)}
+            {manifest.closed_at && ` · Cerrado ${formatDate(manifest.closed_at)}`}
           </p>
           {manifest.notes && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 italic">{manifest.notes}</p>}
         </div>
@@ -670,7 +672,7 @@ export default function ManifiestoDetailPage() {
             ) : (
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
+                <input aria-label="Buscar cliente por nombre" type="search"
                   value={clientSearch}
                   onChange={e => setClientSearch(e.target.value)}
                   autoFocus

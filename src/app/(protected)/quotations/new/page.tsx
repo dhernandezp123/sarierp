@@ -640,8 +640,9 @@ export default function NewQuotationPage() {
       setWhatsappSource({ request, sellerName, requesterIsPricing, sellers })
 
       if (clienteId) {
-        const { data: cliente } = await supabase.from('clientes').select('*').eq('id', clienteId).is('deleted_at', null).maybeSingle()
+        const { data: cliente, error: clienteError } = await supabase.from('clientes').select('*').eq('id', clienteId).is('deleted_at', null).maybeSingle()
         if (cliente) handleClienteChange(cliente.id, cliente)
+        else if (clienteError) toast.error('No se pudo cargar el cliente de la solicitud; selecciónalo manualmente.')
         else toast.error('El cliente elegido ya no está disponible; selecciona otro.')
       }
       // Después del cliente: lo escrito en la solicitud tiene prioridad sobre el origen frecuente del cliente.

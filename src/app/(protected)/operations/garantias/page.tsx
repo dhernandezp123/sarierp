@@ -2,7 +2,7 @@
 
 import { guaranteeTotalsByCurrency } from '@/src/lib/guarantees'
 import { readAllReportRows } from '@/src/lib/report-query'
-import { toDateInputValue } from '@/src/lib/format'
+import { toDateInputValue, formatDate } from '@/src/lib/format'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -59,7 +59,7 @@ const fmtMoney = (n: number, cur = 'USD') =>
   `${cur} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const fmtDate = (d: string | null) =>
-  d ? new Date(d + 'T00:00:00').toLocaleDateString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
+  formatDate(d, '—')
 
 function getDaysUntil(date: string | null): number | null {
   if (!date) return null

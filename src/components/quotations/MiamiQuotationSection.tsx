@@ -323,7 +323,7 @@ export function MiamiQuotationSection({
               <div className="flex flex-wrap gap-5">
                 <div className="flex flex-col gap-1.5">
                   <label className={fieldLabelClass}>FT3</label>
-                  <input
+                  <input aria-label="FT3"
                     type="number"
                     data-field="miami-ft3"
                     value={miami.miamiCalc.ft3}
@@ -340,7 +340,7 @@ export function MiamiQuotationSection({
 
                 <div className="flex flex-col gap-1.5">
                   <label className={fieldLabelClass}>Libras</label>
-                  <input
+                  <input aria-label="Libras"
                     type="number"
                     value={miami.miamiCalc.lbs}
                     onChange={(e) =>
@@ -475,7 +475,7 @@ export function MiamiQuotationSection({
               <div className="grid gap-4 md:grid-cols-[220px_minmax(240px,360px)] md:items-end">
                 <div className="flex flex-col gap-1.5">
                   <label className={fieldLabelClass}>Peso real (kg)</label>
-                  <input
+                  <input aria-label="Peso real (kg)"
                     type="number"
                     data-field="miami-kg"
                     value={miami.miamiCalc.kg}
@@ -721,7 +721,7 @@ export function MiamiQuotationSection({
                         {charge.isManual && (
                           <div className="mt-2 flex flex-col gap-1.5">
                             <label className={fieldLabelClass}>Concepto</label>
-                            <input
+                            <input aria-label="Concepto"
                               value={charge.description || ''}
                               onChange={(e) =>
                                 miami.setOriginCharges((prev) =>
@@ -741,7 +741,7 @@ export function MiamiQuotationSection({
 
                       <div className="flex flex-col gap-1.5">
                         <label className={fieldLabelClass}>Monto (USD)</label>
-                        <input
+                        <input aria-label="Monto (USD)"
                           type="number"
                           value={charge.amount || ''}
                           onChange={(e) =>
@@ -851,7 +851,7 @@ export function MiamiQuotationSection({
                     >
                       <div className="flex flex-col gap-1.5">
                         <label className={fieldLabelClass}>Descripción</label>
-                        <input
+                        <input aria-label="Descripción"
                           value={charge.description || ''}
                           onChange={(e) =>
                             miami.setDestinationCharges((prev) =>
@@ -872,7 +872,7 @@ export function MiamiQuotationSection({
 
                       <div className="flex flex-col gap-1.5">
                         <label className={fieldLabelClass}>Monto (USD)</label>
-                        <input
+                        <input aria-label="Monto (USD)"
                           type="number"
                           value={charge.amount || ''}
                           onChange={(e) =>
