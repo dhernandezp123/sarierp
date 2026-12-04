@@ -1653,7 +1653,7 @@ export function BillOfLadingEditor({
             type="checkbox"
             checked={form.printed_at_destination}
             onChange={(e) => setForm((prev) => ({ ...prev, printed_at_destination: e.target.checked }))}
-            className="h-4 w-4 rounded border-slate-300 text-blue-600"
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 dark:text-blue-400"
           />
           <label htmlFor="printed_at_destination" className="text-sm text-slate-700 dark:text-slate-200">
             Impreso en destino

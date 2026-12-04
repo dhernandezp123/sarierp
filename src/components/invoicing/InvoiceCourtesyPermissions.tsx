@@ -69,7 +69,7 @@ function CourtesyPermissionsForm({ tenantId, admin }: { tenantId: string; admin:
         : <>
           <ul className="space-y-2">{state.approvers.map(person => <li key={person.profile_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
             <div><p className="text-sm font-semibold">{person.display_name}</p><p className="text-xs text-slate-500">{person.designated_master ? 'Master de Contabilidad designado' : 'Designación para revisar cortesías'} · {person.role_name}</p>
-              {(!person.active || !person.approved || !internalRoles.includes(person.role_name)) && <p className="text-xs text-amber-700">Sin acceso efectivo: requiere usuario interno activo y aprobado.</p>}</div>
+              {(!person.active || !person.approved || !internalRoles.includes(person.role_name)) && <p className="text-xs text-amber-700 dark:text-amber-300">Sin acceso efectivo: requiere usuario interno activo y aprobado.</p>}</div>
             {admin && person.explicit_permission && !person.designated_master && <button type="button" className={secondaryButtonClass} disabled={busy || reason.trim().length < 5} onClick={() => setPending({ id: person.profile_id, name: person.display_name, enabled: false })}>Quitar designación</button>}
           </li>)}</ul>
           {!state.approvers.length && <p className="text-sm text-slate-500">No hay autorizadores designados.</p>}

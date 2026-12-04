@@ -723,7 +723,7 @@ export function BookingScheduleManager({
                 type="checkbox"
                 checked={form.allowException}
                 onChange={(event) => setForm({ ...form, allowException: event.target.checked })}
-                className="h-4 w-4 rounded border-red-300"
+                className="h-4 w-4 rounded border-red-300 dark:border-red-900/60"
               />
               Confirmo la excepción administrativa y la revisión documental
             </label>

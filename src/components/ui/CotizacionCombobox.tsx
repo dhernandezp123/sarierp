@@ -63,7 +63,7 @@ const getStatusBadgeClass = (status?: string | null) => {
     case 'No tenemos agente':
       return 'bg-zinc-800 text-white'
     default:
-      return 'bg-gray-200 text-gray-700'
+      return 'bg-gray-200 text-gray-700 dark:bg-slate-700 dark:text-slate-200'
   }
 }
 

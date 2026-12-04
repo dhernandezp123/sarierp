@@ -294,7 +294,7 @@ export function SupplierPayableDetail({ id: requestedId, embedded = false, onBus
         {embedded ? <Link href={"/accounts-payable/" + id} aria-disabled={busy || undefined} onClick={event => { if(busy) event.preventDefault() }} className={secondaryButtonClass}>Abrir detalle completo</Link> : <button type="button" onClick={() => router.push('/accounts-payable')} className={secondaryButtonClass}>Volver</button>}
       </div>
 
-      {cuenta.needs_reconciliation && <p role="status" className="rounded-xl border border-amber-300 p-3 text-sm text-amber-700 dark:text-amber-300">{supplierPayableIssue(cuenta)}</p>}
+      {cuenta.needs_reconciliation && <p role="status" className="rounded-xl border border-amber-300 p-3 text-sm text-amber-700 dark:text-amber-300 dark:border-amber-900/60">{supplierPayableIssue(cuenta)}</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700/60 dark:bg-[#0b1220]">
           <p className="text-xs text-slate-500">Total ajustado</p>

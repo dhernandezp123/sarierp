@@ -86,7 +86,7 @@ export default function PortalIncidenciasPage() {
         <button
           type="button"
           onClick={() => router.push('/portal/incidencias/nueva')}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <Plus className="h-4 w-4" />
           Reportar
@@ -104,7 +104,7 @@ export default function PortalIncidenciasPage() {
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               statusFilter === s
                 ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             {s}

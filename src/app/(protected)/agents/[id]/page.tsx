@@ -616,7 +616,7 @@ export default function AgentDetailPage() {
                             <button
                               type="button"
                               onClick={() => { setEditingRateId(null); setEditingRateData(null) }}
-                              className="rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-400"
+                              className="rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>

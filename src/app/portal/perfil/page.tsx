@@ -97,7 +97,7 @@ export default function PortalPerfilPage() {
               <button
                 type="button"
                 onClick={() => setChangingPwd(true)}
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Cambiar
               </button>
@@ -114,7 +114,7 @@ export default function PortalPerfilPage() {
                 <input id="account-confirm-password" autoComplete="new-password" minLength={8} type={showPassword ? "text" : "password"} value={pwd.confirm} onChange={e => setPwd(p => ({ ...p, confirm: e.target.value }))} placeholder="••••••••" required className={fieldClass} />
               </div>
               <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => { setChangingPwd(false); setPwd({ new: '', confirm: '' }) }} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300">
+                <button type="button" onClick={() => { setChangingPwd(false); setPwd({ new: '', confirm: '' }) }} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
                   Cancelar
                 </button>
                 <button type="submit" disabled={saving} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">

@@ -97,7 +97,7 @@ export function PlatformConsole({ section }: { section: PlatformSection }) {
     </form>}
 
     {loading && <div aria-label="Cargando administración" role="status"><TableSkeleton rows={5} cols={4} /></div>}
-    {error && <div role="alert" className={`${cardClass} border-red-200`}><p className="font-semibold">No se pudo cargar esta sección</p><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p><button type="button" onClick={refresh} className={`${secondaryButtonClass} mt-4`}>Reintentar</button></div>}
+    {error && <div role="alert" className={`${cardClass} border-red-200 dark:border-red-900/60`}><p className="font-semibold">No se pudo cargar esta sección</p><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p><button type="button" onClick={refresh} className={`${secondaryButtonClass} mt-4`}>Reintentar</button></div>}
 
     {section === 'overview' && data?.summary && <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

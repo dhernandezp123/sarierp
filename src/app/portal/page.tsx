@@ -284,7 +284,7 @@ export default function PortalDashboard() {
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {packages.map(p => {
-              const cfg = pkgStatusConfig[p.status] ?? { label: p.status, color: 'bg-slate-100 text-slate-600', icon: null }
+              const cfg = pkgStatusConfig[p.status] ?? { label: p.status, color: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', icon: null }
               return (
                 <Link href={`/portal/paquetes/${p.id}`} key={p.id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800">
                   <div className="flex-1 min-w-0">

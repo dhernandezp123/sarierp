@@ -100,7 +100,7 @@ export default function MiamiDashboardPage() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-amber-300 p-4 text-sm">
+        <div role="alert" className="rounded-xl border border-amber-300 p-4 text-sm dark:border-amber-900/60">
           <p>{error}</p>
           <button type="button" onClick={() => void loadData()} disabled={loading} className={`${secondaryButtonClass} mt-2`}>
             Reintentar

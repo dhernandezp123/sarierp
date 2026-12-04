@@ -126,7 +126,7 @@ export default function NuevaIncidenciaPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {submitError && <p role="alert" className="rounded-xl border border-amber-300 p-3 text-sm">{submitError} <Link href="/portal/incidencias" className="font-semibold underline">Consultar Incidencias</Link></p>}
+        {submitError && <p role="alert" className="rounded-xl border border-amber-300 p-3 text-sm dark:border-amber-900/60">{submitError} <Link href="/portal/incidencias" className="font-semibold underline">Consultar Incidencias</Link></p>}
         <fieldset disabled={saving} className="space-y-4">
         {/* Package selector */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

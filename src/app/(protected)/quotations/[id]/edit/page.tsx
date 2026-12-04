@@ -1007,7 +1007,7 @@ export default function EditQuotationPage() {
         <div className={cardClass}>
           <div className="space-y-8">
           {!canEditQuotes && (
-            <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
               Modo lectura: tu rol no tiene permisos para editar cotizaciones.
             </p>
           )}
@@ -1361,14 +1361,14 @@ export default function EditQuotationPage() {
             <h2 className="text-xl font-bold mb-4">Seguro de Carga</h2>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/60">
                 <input
                   type="checkbox"
                   name="requires_insurance"
                   checked={formData.requires_insurance}
                   onChange={handleChange}
                 />
-                <span className="text-sm font-medium text-slate-700">
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                   Cliente solicita seguro de carga
                 </span>
               </label>

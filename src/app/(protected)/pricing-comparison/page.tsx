@@ -3499,18 +3499,18 @@ const profitabilityColor =
 
   const getAgentQuoteCardClass = (quote: AgentQuote) => {
     if (isSelectedQuote(quote)) {
-      return 'border-blue-400 bg-blue-50 ring-2 ring-blue-200'
+      return 'border-blue-400 bg-blue-50 ring-2 ring-blue-200 dark:bg-blue-950/30 dark:ring-blue-800'
     }
 
     if (isBestCostQuote(quote)) {
-      return 'border-emerald-300 bg-emerald-50'
+      return 'border-emerald-300 bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/30'
     }
 
     if (isFastestQuote(quote)) {
-      return 'border-amber-300 bg-amber-50'
+      return 'border-amber-300 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30'
     }
 
-    return 'border-slate-200 bg-white'
+    return 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
   }
 
   function getStatusBadgeClass(status: string) {
@@ -3546,7 +3546,7 @@ const profitabilityColor =
         return 'bg-zinc-800 text-white'
 
       default:
-        return 'bg-gray-200 text-gray-700'
+        return 'bg-gray-200 text-gray-700 dark:bg-slate-700 dark:text-slate-200'
     }
   }
 
@@ -4049,7 +4049,7 @@ const profitabilityColor =
                     if (quote) selectQuoteFromSearch(quote)
                   }}
                   placeholder="Buscar por cotizacion, cliente, origen o destino..."
-                  className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:ring-blue-800"
                 />
 
                 {selectedQuote?.id && (
@@ -4089,7 +4089,7 @@ const profitabilityColor =
                 )}
 
                 {isLockedQuote && (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
                     Esta cotización ya fue enviada, ganada o perdida. La edición está bloqueada para proteger el historial comercial.
                   </div>
                 )}
@@ -5117,19 +5117,19 @@ const profitabilityColor =
                                       )}
 
                                       {isSelected && (
-                                        <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+                                        <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
                                           ✓ Seleccionada
                                         </span>
                                       )}
 
                                       {isBestCost && (
-                                        <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                        <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
                                           Mejor costo
                                         </span>
                                       )}
 
                                       {isFastest && (
-                                        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                                        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
                                           Más rápido
                                         </span>
                                       )}
@@ -5141,7 +5141,7 @@ const profitabilityColor =
                                           setDeleteAgentQuoteId(quote.id)
                                         }}
                                         disabled={isPricingActionDisabled || isSelected}
-                                        className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                                         title="Eliminar tarifa"
                                       >
                                         <X className="h-4 w-4" />
@@ -5329,7 +5329,7 @@ const profitabilityColor =
                                       }}
                                       className={
                                         isSelected
-                                          ? 'rounded-xl bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700'
+                                          ? 'rounded-xl bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
                                           : primaryButtonClass
                                       }
                                     >
@@ -5481,7 +5481,7 @@ const profitabilityColor =
                               />
                             </div>
 
-                            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
                               <input
                                 type="checkbox"
                                 checked={pricingForm.taxable}
@@ -5844,7 +5844,7 @@ const profitabilityColor =
                             onChange={(event) =>
                               setInsuranceTaxable(event.target.checked)
                             }
-                            className="h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
+                            className="h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500 dark:text-red-400"
                           />
                           Aplicar ISV {defaultTaxRate}% al seguro
                         </label>
@@ -6423,8 +6423,8 @@ const profitabilityColor =
                           <p
                             className={`text-xl font-bold ${
                               targetRateDifference <= 0
-                                ? 'text-green-700'
-                                : 'text-red-700'
+                                ? 'text-green-700 dark:text-green-300'
+                                : 'text-red-700 dark:text-red-300'
                             }`}
                           >
                             {targetRateDifference <= 0 ? '-' : '+'} USD{' '}
@@ -7208,7 +7208,7 @@ const profitabilityColor =
                                 : current.filter((id) => id !== item.id)
                             )
                           }
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 dark:text-blue-300"
                         />
                         <span className="min-w-0 text-sm">
                           <span className="block font-medium text-slate-900 dark:text-white">

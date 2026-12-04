@@ -279,7 +279,7 @@ export default function CaiSettingsPage() {
         <CompactSelect id="cai-point-of-sale" aria-label="Punto de venta" value={pointOfSale} disabled={showForm || saving}
           onValueChange={setPointOfSale} options={pointsOfSale.map(point=>({value:point,label:point}))}/>
         <p className="mt-2 text-xs text-slate-500">El CAI y el siguiente número corresponden únicamente a esta oficina y al tipo de documento seleccionado.</p>
-        {office?.establishment_code&&office.emission_point_code?<p className="mt-1 text-xs font-semibold text-slate-600">Prefijo SAR: {office.establishment_code}-{office.emission_point_code}-{fiscalDocumentCodes[showForm?form.document_type:selectedStatusType]}-XXXXXXXX</p>:<p className="mt-1 text-xs text-amber-700">Completa los códigos SAR de esta oficina en Configuración de empresa antes de registrar o activar rangos.</p>}
+        {office?.establishment_code&&office.emission_point_code?<p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Prefijo SAR: {office.establishment_code}-{office.emission_point_code}-{fiscalDocumentCodes[showForm?form.document_type:selectedStatusType]}-XXXXXXXX</p>:<p className="mt-1 text-xs text-amber-700 dark:text-amber-300">Completa los códigos SAR de esta oficina en Configuración de empresa antes de registrar o activar rangos.</p>}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -291,7 +291,7 @@ export default function CaiSettingsPage() {
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               selectedStatusType === type
                 ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             {type}
@@ -301,7 +301,7 @@ export default function CaiSettingsPage() {
 
       {loadError && <div role="alert" className={cardClass}>No se pudieron cargar los rangos. <button type="button" onClick={() => void fetchAll()} className={secondaryButtonClass}>Reintentar</button></div>}
       {ranges.some(range => !isValidCaiDate(range.fecha_limite_emision)) && (
-        <div role="alert" className="rounded-xl border border-rose-300 p-4 text-rose-700 dark:text-rose-300">
+        <div role="alert" className="rounded-xl border border-rose-300 p-4 text-rose-700 dark:text-rose-300 dark:border-rose-900/60">
           Hay rangos con fechas inválidas. Revisa el documento original antes de corregirlos; no deben activarse ni utilizarse para emitir.
         </div>
       )}

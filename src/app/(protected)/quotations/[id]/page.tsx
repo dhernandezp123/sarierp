@@ -2099,7 +2099,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
           quotation.status === 'Perdida' && canEditQuotation ? <button disabled={duplicating} onClick={requestDuplicateQuotation} className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">Reactivar cotización</button> : null}
       </section>
 
-      {Object.values(historyErrors).some(Boolean) && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+      {Object.values(historyErrors).some(Boolean) && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100 dark:border-amber-900/60">
         No se pudo cargar parte del historial o las validaciones. Las secciones afectadas se indican debajo.
         <button className="ml-2 font-semibold underline" onClick={() => { void fetchData(params.id as string); void fetchStatusHistory(); void loadChangeLogs() }}>Reintentar carga</button>
       </div>}
@@ -2623,7 +2623,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
 
           </div>
 
-          {historyErrors.activity && <p className="mt-4 text-sm text-amber-700">Actividad reciente no disponible. Reintenta la carga.</p>}
+          {historyErrors.activity && <p className="mt-4 text-sm text-amber-700 dark:text-amber-300">Actividad reciente no disponible. Reintenta la carga.</p>}
           {!historyErrors.activity && activityLogs.length > 0 && (
             <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700/60 dark:bg-[#0b1220]">
               <h2 className="text-lg font-semibold text-slate-950 dark:text-white">
@@ -2770,7 +2770,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
             </CardHeader>
 
             <CardContent>
-              {(historyErrors.status || historyErrors.changes || historyErrors.activity) && <p className="mb-4 text-sm text-amber-700">Historial incompleto por un error de carga. Reintenta para consultar todos los eventos.</p>}
+              {(historyErrors.status || historyErrors.changes || historyErrors.activity) && <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">Historial incompleto por un error de carga. Reintenta para consultar todos los eventos.</p>}
               {combinedTimeline.length === 0 ? (
                 <p className="text-sm text-gray-500 dark:text-slate-400">
                   No hay movimientos registrados.

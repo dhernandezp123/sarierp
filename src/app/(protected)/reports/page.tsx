@@ -1733,7 +1733,7 @@ function ReportsContent() {
             <div key={group.label} className="min-w-0">
               <p className="mb-2 text-xs font-semibold text-slate-500">{group.label}</p>
               <div className="flex flex-wrap gap-2">{availableReports.filter((report) => group.ids.includes(report.id)).map((report) => (
-                <button key={report.id} type="button" aria-pressed={activeReport === report.id} onClick={() => selectReport(report.id)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${activeReport === report.id ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}>{report.label}</button>
+                <button key={report.id} type="button" aria-pressed={activeReport === report.id} onClick={() => selectReport(report.id)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${activeReport === report.id ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'}`}>{report.label}</button>
               ))}</div>
             </div>
           ))}
@@ -1750,7 +1750,7 @@ function ReportsContent() {
 
       <section className={`${cardClass} report-print-hidden min-w-0`} aria-label="Filtros del reporte">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="inline-flex items-center gap-2 text-sm font-semibold"><Filter aria-hidden="true" className="h-4 w-4" />Filtros{activeFilterCount > 0 && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">{activeFilterCount} activos</span>}</h2>
+          <h2 className="inline-flex items-center gap-2 text-sm font-semibold"><Filter aria-hidden="true" className="h-4 w-4" />Filtros{activeFilterCount > 0 && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{activeFilterCount} activos</span>}</h2>
           <button type="button" aria-expanded={mobileFiltersOpen} aria-controls="report-filter-fields" onClick={() => setMobileFiltersOpen((open) => !open)} className="rounded-lg px-2 py-2 text-sm font-semibold text-blue-700 dark:text-blue-300 sm:hidden">{mobileFiltersOpen ? 'Ocultar filtros' : 'Mostrar filtros'}</button>
           <button type="button" onClick={() => updateView({ ...defaultReportView(activeReport), level: operationsGranularity })} className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950">Restablecer filtros</button>
         </div>

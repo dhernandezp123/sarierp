@@ -117,7 +117,7 @@ export default function AlertsPage() {
 
   const emptyState = !loading && filteredAlerts.length === 0
 
-  if (loadError) return <div role="alert" className="rounded-xl border border-amber-300 p-4"><p>{loadError}</p><button type="button" onClick={() => void loadAlerts()} className="mt-3 rounded-lg border px-3 py-2">Reintentar</button></div>
+  if (loadError) return <div role="alert" className="rounded-xl border border-amber-300 p-4 dark:border-amber-900/60"><p>{loadError}</p><button type="button" onClick={() => void loadAlerts()} className="mt-3 rounded-lg border px-3 py-2">Reintentar</button></div>
 
 
   return (

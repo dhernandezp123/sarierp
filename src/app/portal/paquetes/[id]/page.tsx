@@ -313,7 +313,7 @@ export default function PortalPaqueteDetailPage() {
 
   const currentDocument = documents.find(document => document.status !== 'Reemplazada')
   const needsInvoice = !currentDocument || currentDocument.status === 'Requiere corrección'
-  const cfg = statusConfig[pkg.status] ?? { label: pkg.status, color: 'bg-slate-100 text-slate-600' }
+  const cfg = statusConfig[pkg.status] ?? { label: pkg.status, color: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
   const hasDims = pkg.length_in && pkg.width_in && pkg.height_in
   const tipoCargaColor = TIPO_CARGA_COLOR[pkg.tipo_carga ?? ''] ?? TIPO_CARGA_COLOR['Paquetería']
   const currentStepIdx = CARGO_STEPS.indexOf(portalPackageStatus(pkg) as CargoStep)
@@ -438,7 +438,7 @@ export default function PortalPaqueteDetailPage() {
             </p>
           </div>
           {currentDocument && (
-            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${needsInvoice ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-800"}`}>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${needsInvoice ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200" : "bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-200"}`}>
               {currentDocument.status}
             </span>
           )}

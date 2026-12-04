@@ -812,7 +812,7 @@ export default function NewInvoicePage() {
     : invoiceType === 'Proforma' ? 'Proforma'
     : 'Factura'
 
-  if (!formReady) return <div className="space-y-4 p-4">{draftError ? <p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-800">{draftError}</p> : <p role="status">Cargando formulario y borrador…</p>}<Link className={secondaryButtonClass} href="/invoicing/drafts">Volver a borradores</Link></div>
+  if (!formReady) return <div className="space-y-4 p-4">{draftError ? <p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">{draftError}</p> : <p role="status">Cargando formulario y borrador…</p>}<Link className={secondaryButtonClass} href="/invoicing/drafts">Volver a borradores</Link></div>
 
   return (
     <div className="space-y-6">

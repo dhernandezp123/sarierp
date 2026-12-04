@@ -105,7 +105,7 @@ export function MiamiQuotationSection({
             <button
               type="button"
               onClick={() => miami.setShowClientRates(!miami.showClientRates)}
-              className="rounded-xl border border-blue-300 bg-white px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200"
+              className="rounded-xl border border-blue-300 bg-white px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900/40"
             >
               {miami.showClientRates ? 'Ocultar tarifas' : 'Ver tarifas'}
             </button>
@@ -138,11 +138,11 @@ export function MiamiQuotationSection({
       )}
 
       {formData.cliente_id && !miami.canUseMiamiCalculator && (
-        <p role="status" className="mt-4 rounded-xl border border-amber-200 p-4 text-sm text-amber-800 dark:text-amber-200">
+        <p role="status" className="mt-4 rounded-xl border border-amber-200 p-4 text-sm text-amber-800 dark:text-amber-200 dark:border-amber-900/60">
           {miami.ratesLoading ? 'Cargando tarifas del cliente…' : miami.ratesError || `Faltan tarifas de flete o mínimos para ${miami.miamiRateDestination}. Configúralas en el perfil del cliente antes de calcular y guardar.`}
         </p>
       )}
-      {miami.ratesError && <button type="button" onClick={miami.reloadClientRates} className="mt-2 text-sm font-semibold text-red-700 underline">Reintentar tarifas</button>}
+      {miami.ratesError && <button type="button" onClick={miami.reloadClientRates} className="mt-2 text-sm font-semibold text-red-700 underline dark:text-red-300">Reintentar tarifas</button>}
       {miami.isMiamiFlow && (
         <div className="mt-4 space-y-5 rounded-2xl border border-blue-200 bg-blue-50/60 p-6 dark:border-blue-900/50 dark:bg-blue-950/20">
           <div className={cardClass}>

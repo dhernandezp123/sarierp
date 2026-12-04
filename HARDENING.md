@@ -1,5 +1,29 @@
 # Sari Express ERP — Hardening y Trial
 
+### 04/12/2026 - UX-DARK-AUDIT-01 - Variantes de modo oscuro faltantes en ERP y portal
+
+- Estado: implementado y validado localmente. Commit, publicación y revisión visual autenticada en modo oscuro pendientes.
+- Diagnóstico: el tema usa `next-themes` con la clase `dark` en `<html>` y `@custom-variant dark` en `globals.css`. No existen overrides globales: cualquier clase clara sin su `dark:` equivalente se ve clara en modo oscuro. Un escáner estático revisó las cadenas de clases en `src/`, incluidas las ramas de ternarios dentro de template literals. Encontró superficies claras (`bg-white`, `bg-*-50/100`), texto oscuro (`text-slate-600…900`, `text-*-700…900`), bordes claros y hovers claros sin variante `dark:`.
+- Corregido en 52 archivos de `src/app/(protected)`, `src/app/portal` y `src/components`:
+  - Pricing: tarjetas de tarifa de agente blancas o tintadas, el buscador de cotizaciones, el aviso de cotización bloqueada, los badges de opciones y el indicador de diferencia contra la tarifa objetivo.
+  - Histórico: badges de tipo, estado y vigencia.
+  - Edición de cotización: avisos y recuadros `bg-slate-50`.
+  - Contabilidad: avisos de error, pestañas activas de Contabilidad y Compras, y enlaces.
+  - Facturación: observaciones de lectura, visor de PDF y avisos.
+  - Portal: badges de estado de paquetes y envíos, y hovers de botones.
+  - 13 hovers claros (`hover:bg-*-50/100/200`) dejaban un destello blanco en modo oscuro.
+- Convención aplicada, alineada con la usada en el repo: avisos `dark:border-X-900/60 dark:bg-X-950/30 dark:text-X-100/200`, badges `dark:bg-X-950/50 dark:text-X-300`, texto de color `-700` → `dark:text-X-300`, neutros a `slate-800/900` y hovers a `dark:hover:bg-slate-800`.
+- Excluido a propósito: el landing (`src/components/marketing`), `politicas`, `login`, `register`, `onboarding`, `forgot-password` y `reset-password`. No contienen ninguna clase `dark:` y se renderizan solo en claro de forma consistente. Tampoco se tocaron:
+  - checkboxes nativos con `border-slate-300`, sin efecto visual;
+  - helpers sin uso `getStatusColor` y `getQuoteTypeColor` en `historico/page.tsx`;
+  - `src/components/layout/app-layout.tsx`, que no se importa;
+  - el botón claro sobre el hero siempre oscuro de `PlatformConsole`;
+  - badges de color saturado con texto oscuro, legibles en ambos temas;
+  - los gráficos de `financial-dashboard`, que ya usan `var(--background)`.
+- SQL: ninguno.
+- Validaciones: `npx tsc --noEmit` OK, 770/770 pruebas, `npm run lint:ci` con 0 regresiones (722 archivos), `check:finance-ui`, `npm run build` (134/134 páginas), `git diff --check` y una nueva pasada del escáner sin hallazgos fuera de las exclusiones.
+- Riesgos / pendiente: el escáner es estático. No detecta clases construidas desde variables de otros módulos ni contraste insuficiente entre tonos oscuros. Falta una revisión visual con sesión real en modo oscuro de Pricing, Histórico, Contabilidad, Facturación manual y Portal.
+
 ### 04/12/2026 - UX-DASHBOARD-PRIORIDADES-02 - Panel "Requiere atención" y tarifas solo abiertas
 
 - Estado: publicado en Production el 04/12/2026, commit funcional `c78924b`. Revisión visual autenticada en escritorio (1440 px) y móvil (390 px) pendiente.

@@ -108,17 +108,17 @@ const getQuoteTypeColor = (quoteType?: string) => {
 const getQuoteTypeBadgeClass = (type?: string | null) => {
   const value = (type || '').toLowerCase()
 
-  if (value.includes('fcl')) return 'bg-blue-50 text-blue-700 ring-blue-200'
-  if (value.includes('lcl')) return 'bg-violet-50 text-violet-700 ring-violet-200'
+  if (value.includes('fcl')) return 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:ring-blue-800'
+  if (value.includes('lcl')) return 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950/30 dark:text-violet-300 dark:ring-violet-800'
   if (value.includes('aéreo') || value.includes('air')) {
-    return 'bg-sky-50 text-sky-700 ring-sky-200'
+    return 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:ring-sky-800'
   }
   if (value.includes('terrestre')) {
-    return 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+    return 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-800'
   }
-  if (value.includes('courier')) return 'bg-cyan-50 text-cyan-700 ring-cyan-200'
+  if (value.includes('courier')) return 'bg-cyan-50 text-cyan-700 ring-cyan-200 dark:bg-cyan-950/30 dark:text-cyan-300 dark:ring-cyan-800'
 
-  return 'bg-slate-100 text-slate-600 ring-slate-200'
+  return 'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
 }
 
 const getQuoteTypeLabel = (
@@ -143,9 +143,9 @@ const getStatusBadgeClass = (status?: string | null) => {
   if (status === 'Pricing Aprobado') return 'bg-blue-600 text-white'
   if (status === 'Enviada al Cliente') return 'bg-indigo-600 text-white'
   if (status === 'Pendiente de Fijar Precios') return 'bg-slate-700 text-white'
-  if (status === 'Borrador') return 'bg-slate-100 text-slate-600'
+  if (status === 'Borrador') return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
 
-  return 'bg-slate-100 text-slate-600'
+  return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
 }
 
 // ── Fase 19: columnas # Cont. y Vence ────────────────────────────────────────
@@ -179,9 +179,9 @@ function getExpiryDisplay(quote: any): ExpiryDisplay | null {
   if (diffDays === null) return null
   const label = formatDate(selected.valid_until)
 
-  if (diffDays < 0) return { label, cls: 'bg-red-100 text-red-700 ring-red-200' }
-  if (diffDays <= 7) return { label, cls: 'bg-orange-100 text-orange-700 ring-orange-200' }
-  return { label, cls: 'bg-slate-100 text-slate-600 ring-slate-200' }
+  if (diffDays < 0) return { label, cls: 'bg-red-100 text-red-700 ring-red-200 dark:bg-red-950/50 dark:text-red-300 dark:ring-red-800' }
+  if (diffDays <= 7) return { label, cls: 'bg-orange-100 text-orange-700 ring-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:ring-orange-800' }
+  return { label, cls: 'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700' }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

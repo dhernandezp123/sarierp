@@ -598,7 +598,7 @@ export default function InventarioPage() {
                         {formatMiamiDateTime(p.received_at)}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLS[cs] || 'bg-slate-100 text-slate-600'}`}>
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLS[cs] || 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
                           {cs}
                         </span>
                       </td>
@@ -608,7 +608,7 @@ export default function InventarioPage() {
                             <button
                               type="button"
                               onClick={() => openLatestCommercialInvoice(p)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
                             >
                               <FileText className="h-3.5 w-3.5" />
                               Recibida
@@ -636,7 +636,7 @@ export default function InventarioPage() {
                                   onClick={() => sendAssignmentNotice(p)}
                                   disabled={emailingId === p.id}
                                   title="Enviar o reintentar el aviso por correo"
-                                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-900/40"
                                 >
                                   <Mail className="h-3.5 w-3.5" />
                                   {emailingId === p.id ? 'Enviando...' : 'Avisar'}

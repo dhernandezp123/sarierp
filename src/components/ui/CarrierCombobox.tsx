@@ -176,7 +176,7 @@ export function CarrierCombobox({
           <button
             type="button"
             onClick={() => { setQuery(""); inputRef.current?.focus() }}
-            className="text-xs text-slate-400 hover:text-slate-600"
+            className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
           >
             Limpiar
           </button>

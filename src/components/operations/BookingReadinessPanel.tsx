@@ -856,7 +856,7 @@ export function BookingReadinessPanel({
                             onClick={() =>
                               setCutoffAction({ kind: 'cancel', cutoff })
                             }
-                            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
+                            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 dark:border-red-900/60 dark:text-red-400"
                           >
                             Cancelar
                           </button>

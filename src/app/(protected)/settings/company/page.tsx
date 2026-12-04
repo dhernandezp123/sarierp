@@ -991,7 +991,7 @@ export default function CompanySettingsPage() {
                   checked={bunker.is_active}
                   onChange={(e) => setBunkerField('is_active', e.target.checked)}
                   disabled={!canEditSettings}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60 dark:text-blue-400"
                 />
                 Recargo activo (si se desactiva, no se agrega a nuevas cotizaciones)
               </label>

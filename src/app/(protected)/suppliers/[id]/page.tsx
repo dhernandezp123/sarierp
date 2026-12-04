@@ -492,7 +492,7 @@ export default function SupplierDetailPage() {
               </div>
               {cpForm.moneda !== 'HNL' && <label className="flex min-w-0 flex-col gap-1.5 text-sm"><span className={fieldLabelClass}>HNL por {cpForm.moneda}</span><NumberInput numericKind="exchange" type="number" min="0.000001" max="1000000" step="0.000001" value={cpForm.tipo_cambio} onChange={setCP('tipo_cambio')} /></label>}
               <label className="flex min-w-0 flex-col gap-1.5 text-sm"><span className={fieldLabelClass}>Cuenta de costo / gasto / activo</span><select value={cpForm.expense_account_id} onChange={setCP('expense_account_id')} className={fieldClass}><option value="">Cuenta de compras configurada</option>{accounting?.accounts.filter(a=>a.active&&a.postable&&['Activo','Costo','Gasto'].includes(a.kind)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
-              <p className="text-sm md:col-span-2">Para varias cuentas por línea, ISV acreditable o boleta fiscal, usa <Link className="text-blue-700 underline" href="/accounting/purchases">Compras y documentos</Link>.</p>
+              <p className="text-sm md:col-span-2">Para varias cuentas por línea, ISV acreditable o boleta fiscal, usa <Link className="text-blue-700 underline dark:text-blue-300" href="/accounting/purchases">Compras y documentos</Link>.</p>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">
                   Vencimiento <span className="text-slate-400">(se calcula si queda vacio)</span>

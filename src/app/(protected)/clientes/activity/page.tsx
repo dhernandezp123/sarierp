@@ -133,7 +133,7 @@ export function ActivityTable({ canOpenProfile = true }: { canOpenProfile?: bool
           <RefreshCw size={15} className={busy ? 'motion-safe:animate-spin' : ''}/> Actualizar
         </button>
       </div>
-      {error && <div role="alert" className="space-y-2 rounded-xl border border-amber-300 p-3 text-sm"><p>{error} {state && 'Se muestran los datos de la última consulta.'}</p>
+      {error && <div role="alert" className="space-y-2 rounded-xl border border-amber-300 p-3 text-sm dark:border-amber-900/60"><p>{error} {state && 'Se muestran los datos de la última consulta.'}</p>
         <button type="button" className={secondaryButtonClass} onClick={reload}>Reintentar</button></div>}
       {state && (rows.length ? <>
         <table className="block w-full text-sm md:table"><caption className="sr-only">Cartera por actividad comercial</caption>

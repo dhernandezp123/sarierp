@@ -311,7 +311,7 @@ export function ManualInvoiceEditor() {
           {file && <p className="mt-2 break-all text-sm">Archivo cargado: {file.name}</p>}
           {busy === 'ocr' && <div className="mt-3 space-y-1"><p role="status" className="text-sm">{ocrProgress.message} {ocrProgress.percent}%</p><progress aria-label="Progreso de lectura" className="h-2 w-full" max={100} value={ocrProgress.percent} /></div>}
         </div>
-        {warnings.length > 0 && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-semibold">Observaciones de la lectura</p><ul className="mt-2 list-inside list-disc">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
+        {warnings.length > 0 && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"><p className="font-semibold">Observaciones de la lectura</p><ul className="mt-2 list-inside list-disc">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
         {recognizedText && <details className={cardClass}><summary className="cursor-pointer font-semibold">Ver texto reconocido</summary><label className="flex min-w-0 flex-col gap-1.5 mt-3 text-sm"><span className={fieldLabelClass}>Texto de apoyo para completar datos que no se ubicaron</span><textarea readOnly rows={8} value={recognizedText} className={`${fieldClassSm} h-auto py-2`} /></label></details>}
         <div className="grid items-start gap-6 xl:grid-cols-[1.15fr_1fr]">
           <div className="space-y-4"><h2 className="font-semibold">2. Revisa y edita los campos amarillos</h2>
@@ -323,7 +323,7 @@ export function ManualInvoiceEditor() {
               <div className="space-y-3">{data.items.map((item, index) => <div key={index} className="flex flex-wrap items-end gap-2">
                 <label className="flex min-w-[180px] flex-1 flex-col gap-1.5 text-sm"><span className={fieldLabelClass}>Descripción {index + 1}</span><input value={item.description} maxLength={180} disabled={Boolean(busy)} className={`${fieldClassSm} !bg-amber-50 dark:!bg-amber-950/30`} onChange={(event) => change({ ...data, items: data.items.map((line, n) => n === index ? { ...line, description: event.target.value } : line) })} /></label>
                 <label className="flex min-w-0 flex-col gap-1.5 w-full sm:w-40 text-sm"><span className={fieldLabelClass}>Importe USD</span><FinanceMoneyTextInput value={item.amount} disabled={Boolean(busy)} maxLength={20} placeholder="3,300.00" onChange={(event) => change({ ...data, items: data.items.map((line, n) => n === index ? { ...line, amount: event.target.value } : line) })} /></label>
-                <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" aria-label={`Eliminar cargo ${index + 1}`} disabled={Boolean(busy) || data.items.length === 1} onClick={() => change({ ...data, items: data.items.filter((_, n) => n !== index) })}><Trash2 size={18} /></button>
+                <button className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40" aria-label={`Eliminar cargo ${index + 1}`} disabled={Boolean(busy) || data.items.length === 1} onClick={() => change({ ...data, items: data.items.filter((_, n) => n !== index) })}><Trash2 size={18} /></button>
               </div>)}</div>
               <label className="flex min-w-0 flex-col gap-1.5 mt-4 text-sm"><span className={fieldLabelClass}>Warehouse Receipts (un WR por línea, sin el prefijo WR #)</span><textarea rows={5} disabled={Boolean(busy)} className={`${fieldClassSm} h-auto py-2 !bg-amber-50 dark:!bg-amber-950/30`} value={data.warehouse_receipts.join('\n')} onChange={(event) => change({ ...data, warehouse_receipts: event.target.value.split('\n') })} /></label>
               <p className="mt-4 text-right text-lg font-bold">Total Amount: {formatMoney(total, 'USD')}</p>
@@ -340,12 +340,12 @@ export function ManualInvoiceEditor() {
           </div>
           <div className="space-y-4 xl:sticky xl:top-4">
             {file && sourceUrl && <div className={cardClass}><h2 className="mb-3 font-semibold">Documento original</h2>
-              {file.type === 'application/pdf' ? <iframe title="Factura original" src={sourceUrl} className="h-[550px] w-full rounded-lg bg-slate-100" />
+              {file.type === 'application/pdf' ? <iframe title="Factura original" src={sourceUrl} className="h-[550px] w-full rounded-lg bg-slate-100 dark:bg-slate-800" />
                 : <a href={sourceUrl} target="_blank" rel="noreferrer"><Image unoptimized width={800} height={1100} src={sourceUrl} alt="Factura original cargada para comparar" className="max-h-[600px] w-full rounded-lg object-contain" /></a>}
               <a href={sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-blue-600 underline">Abrir original</a>
             </div>}
             <div className={cardClass}><h2 className="mb-3 font-semibold">PDF generado</h2>
-              {preview && previewCurrent ? <><iframe title="PDF generado de SARI USA" src={preview.url} className="h-[650px] w-full rounded-lg bg-slate-100" /><a href={preview.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-blue-600 underline">Abrir PDF</a></>
+              {preview && previewCurrent ? <><iframe title="PDF generado de SARI USA" src={preview.url} className="h-[650px] w-full rounded-lg bg-slate-100 dark:bg-slate-800" /><a href={preview.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-blue-600 underline dark:text-blue-400">Abrir PDF</a></>
                 : <p className="text-sm text-slate-500">{preview ? 'Los datos cambiaron. Genera una nueva vista previa.' : 'Completa y revisa los campos, luego selecciona Visualizar PDF para abrirlo en otra pestaña. El PDF conserva la plantilla sin resaltados amarillos.'}</p>}
             </div>
           </div>

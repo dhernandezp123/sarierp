@@ -284,8 +284,8 @@ function BookingCard({
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                   readiness.ready
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-amber-100 text-amber-700'
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
                 }`}
               >
                 {readiness.ready ? 'LISTO' : 'EN PREPARACIÓN'}
@@ -413,7 +413,7 @@ function BookingCard({
             href={booking.tracking_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-900/40 dark:bg-blue-950/20 dark:text-blue-300"
+            className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-900/40 dark:bg-blue-950/20 dark:text-blue-300 dark:hover:bg-blue-900/40"
           >
             <ExternalLink className="h-4 w-4" />
             Tracking de este booking

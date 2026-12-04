@@ -85,7 +85,7 @@ export default function SuppliersPage() {
             Agentes, carriers, aduanales y otros proveedores de servicio.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2"><Link href="/suppliers/types" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium">Tipos de proveedores</Link><button type="button" onClick={openNewSupplier} className={primaryButtonClass}>
+        <div className="flex flex-wrap gap-2"><Link href="/suppliers/types" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium dark:border-slate-700">Tipos de proveedores</Link><button type="button" onClick={openNewSupplier} className={primaryButtonClass}>
           <Plus className="h-4 w-4" />
           Nuevo proveedor
         </button></div>

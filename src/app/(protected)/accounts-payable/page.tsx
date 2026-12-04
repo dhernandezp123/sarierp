@@ -104,13 +104,13 @@ export default function AccountsPayablePage() {
       <div className="flex gap-2">
         {currencies.map((m) => (
           <button key={m} type="button" onClick={() => { setMonedaFilter(m); setPage(1) }}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${monedaFilter === m ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'}`}>
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${monedaFilter === m ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'}`}>
             {m}
           </button>
         ))}
       </div>
 
-      {totals.reconciliationCount > 0 && <p role="status" className="rounded-xl border border-amber-300 p-3 text-sm text-amber-700 dark:text-amber-300">
+      {totals.reconciliationCount > 0 && <p role="status" className="rounded-xl border border-amber-300 p-3 text-sm text-amber-700 dark:text-amber-300 dark:border-amber-900/60">
         {totals.reconciliationCount} cuenta(s) requieren conciliacion. Sobrepagos: {fmtMoney(totals.overpaid, monedaFilter)}.
         {' '}Los sobrepagos se muestran separados; los totales excluyen saldos con movimientos inconsistentes u obligaciones negativas.
       </p>}
