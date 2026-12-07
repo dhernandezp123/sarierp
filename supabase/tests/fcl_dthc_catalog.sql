@@ -68,6 +68,17 @@ values('fd033000-0000-4000-8000-000000000002', 'Destino', 'DTHC manual', 123, 13
 create temp table manual_before as select to_jsonb(pi) as row from public.pricing_items pi where quotation_id = 'fd033000-0000-4000-8000-000000000002';
 grant select on manual_before to authenticated;
 
+insert into public.agent_quotes(id, quotation_id, agente_nombre, carrier, ocean_freight, is_selected, tenant_id)
+values ('fd034000-0000-4000-8000-000000000010', 'fd033000-0000-4000-8000-000000000002',
+  'Agente reemplazo', 'DTHC-B', 1200, false, '00000000-0000-4000-8000-000000000001');
+
+create function pg_temp.replace_manual_dthc() returns text language sql as $$
+  select dthc_warning from public.select_agent_quote_with_dthc(
+    'fd033000-0000-4000-8000-000000000002', 'fd034000-0000-4000-8000-000000000010',
+    '[{"item_type":"Flete","description":"Ocean Freight","cost_amount":1200,"sale_amount":1200,"quantity":1,"currency":"USD"}]',
+    'Confirmar reemplazo DTHC manual', true);
+$$;
+
 create function pg_temp.choose(n integer, agent integer default null) returns text language plpgsql as $$
 declare warning text;
 begin
@@ -98,6 +109,21 @@ select pg_temp.assert_true(not exists(select 1 from public.pricing_items where q
 select pg_temp.assert_true(pg_temp.choose(2) like '%manuales%', 'Aviso de DTHC manual');
 select pg_temp.assert_true((select to_jsonb(pi)=b.row from public.pricing_items pi cross join manual_before b
   where pi.quotation_id='fd033000-0000-4000-8000-000000000002' and pi.description='DTHC manual'), 'DTHC manual intacto');
+update public.carrier_dthc_rates set active=false where carrier_code='DTHC-B' and container_type_id='fd031000-0000-4000-8000-000000000002';
+select pg_temp.expect_error('select pg_temp.replace_manual_dthc()', 'Se conservó el DTHC anterior');
+select pg_temp.assert_true((select is_selected from public.agent_quotes where id='fd034000-0000-4000-8000-000000000002'),
+  'Si falta cobertura, conserva el agente anterior');
+select pg_temp.assert_true((select to_jsonb(pi)=b.row from public.pricing_items pi cross join manual_before b
+  where pi.quotation_id='fd033000-0000-4000-8000-000000000002' and pi.description='DTHC manual'), 'Si falta cobertura, conserva el cargo anterior');
+update public.carrier_dthc_rates set active=true where carrier_code='DTHC-B' and container_type_id='fd031000-0000-4000-8000-000000000002';
+select pg_temp.assert_true(pg_temp.replace_manual_dthc() is null, 'Reemplazo explícito con cobertura');
+select pg_temp.assert_true((select count(*)=2 and sum(cost_amount*quantity)=490
+  and bool_and(cost_amount=sale_amount and supplier='DTHC-B') from public.pricing_items
+  where quotation_id='fd033000-0000-4000-8000-000000000002' and description like 'DTHC%' and deleted_at is null),
+  'Solo quedan los DTHC de la nueva naviera, al costo');
+select pg_temp.assert_true(pg_temp.replace_manual_dthc() is null, 'Reintento de reemplazo');
+select pg_temp.assert_true((select count(*)=2 from public.pricing_dthc_sources
+  where quotation_id='fd033000-0000-4000-8000-000000000002'), 'Reintento sin duplicar');
 select pg_temp.choose(3);
 update public.pricing_items set sale_amount=175, notes='Venta excepcional', total_amount=402.5
   where quotation_id='fd033000-0000-4000-8000-000000000003' and description like '%40HC';

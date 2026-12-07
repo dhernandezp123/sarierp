@@ -16065,3 +16065,23 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   el recálculo Miami LCL no es atómico (FLOW-082).
 - Commit: f7dd5c7 y 356ff3a (tras rebase), b64c596 (preparación) y el registro
   de esta aplicación.
+
+### 07/12/2026 - FLOW-084 - Reemplazo confirmado de DTHC manual en FCL
+
+- Estado: implementado localmente, pendiente de publicación y UAT autenticado.
+- Caso: al cambiar de COSCO a HPL, un DTHC sin vínculo al catálogo activa la
+  protección de cargos manuales. La confirmación ahora ofrece reemplazar los
+  cargos DTHC de Destino por los de la naviera elegida.
+- SQL: `20261207120000_replace_manual_fcl_dthc.sql` conserva la firma anterior
+  e incorpora una variante con confirmación explícita. Si hay cobertura completa,
+  retira con borrado lógico el DTHC manual y aplica el nuevo a costo. Si falta
+  cobertura, se revierte también el cambio de agente. Los DTHC automáticos
+  intervenidos conservan la protección existente.
+- Archivos: comparativo de Pricing, migración y `supabase/tests/fcl_dthc_catalog.sql`.
+- Regresión SQL aprobada con rollback: conservación sin confirmación, cobertura incompleta con
+  rollback, cambio de agente, venta al costo y reintento sin duplicados.
+- Validaciones adicionales: TypeScript, estándar de campos financieros, lint
+  sin regresiones y build aprobados.
+- Pendiente: publicación coordinada de SQL y
+  frontend, y validación autenticada con las tarifas vigentes de COSCO y HPL.
+- Commit: pendiente.

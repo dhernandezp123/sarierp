@@ -473,6 +473,7 @@ function PricingComparisonContent() {
   const [highlightedAgentQuoteId, setHighlightedAgentQuoteId] = useState<string | null>(null)
   const [selectedRateForConfirm, setSelectedRateForConfirm] = useState<any | null>(null)
   const [confirmSelectRateOpen, setConfirmSelectRateOpen] = useState(false)
+  const [replaceManualDthc, setReplaceManualDthc] = useState(false)
   const [selectingRate, setSelectingRate] = useState(false)
   const [deleteAgentQuoteId, setDeleteAgentQuoteId] = useState<string | null>(null)
   const [deletePricingItemId, setDeletePricingItemId] = useState<string | null>(null)
@@ -1381,7 +1382,7 @@ function PricingComparisonContent() {
     }
   }
 
-  const selectAgentQuote = async (agentQuoteId: string) => {
+  const selectAgentQuote = async (agentQuoteId: string, replaceDthc = false) => {
     if (!selectedQuote) return
 
     if (!ensureQuoteIsEditable()) return
@@ -1583,6 +1584,7 @@ function PricingComparisonContent() {
         p_agent_quote_id: agentQuoteId,
         p_pricing_lines: pricingLines,
         p_reason: finalReason,
+        ...(replaceDthc ? { p_replace_manual_dthc: true } : {}),
       }
     )
 
@@ -1643,15 +1645,16 @@ function PricingComparisonContent() {
   }
 
   const confirmSelectRate = async () => {
-    if (!selectedRateForConfirm) return
+    if (!selectedRateForConfirm || selectingRate) return
 
     setSelectingRate(true)
 
     try {
-      await selectAgentQuote(selectedRateForConfirm.id)
+      await selectAgentQuote(selectedRateForConfirm.id, replaceManualDthc)
     } finally {
       setSelectingRate(false)
       setConfirmSelectRateOpen(false)
+      setReplaceManualDthc(false)
       setSelectedRateForConfirm(null)
     }
   }
@@ -6681,6 +6684,7 @@ const profitabilityColor =
 
           if (!open) {
             setSelectedRateForConfirm(null)
+            setReplaceManualDthc(false)
           }
         }}
       >
@@ -6709,12 +6713,33 @@ const profitabilityColor =
             </div>
           )}
 
+          {isFclQuote && selectedRateForConfirm?.carrier && pricingItems.some((item) =>
+            item.item_type === 'Destino' && /dthc|destination thc|thc destino/i.test(item.description || '')
+          ) && (
+            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={replaceManualDthc}
+                disabled={selectingRate}
+                onChange={(event) => setReplaceManualDthc(event.target.checked)}
+              />
+              <span>
+                <span className="block font-medium">Reemplazar DTHC manual por el de {selectedRateForConfirm.carrier}</span>
+                <span className="mt-1 block text-slate-500 dark:text-slate-400">
+                  El cargo anterior, incluida su venta, ISV y notas, se sustituirá por el del catálogo. La venta nueva será igual al costo.
+                </span>
+              </span>
+            </label>
+          )}
+
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => {
                 setConfirmSelectRateOpen(false)
                 setSelectedRateForConfirm(null)
+                setReplaceManualDthc(false)
               }}
               className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
