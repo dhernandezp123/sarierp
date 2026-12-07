@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/src/lib/supabase/client'
 import { fieldClass, primaryButtonClass } from '@/src/lib/ui-classes'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 export const TIPOS_AGENTE = ['Agente', 'Naviera', 'Transportista', 'Aduana', 'Almacén', 'Courier', 'Otro'] as const
 
@@ -114,7 +115,7 @@ export default function AgentForm({ onCreated }: { onCreated?: () => void }) {
           />
         </Field>
         <Field label="Teléfono">
-          <input
+          <PhoneInput
             name="phone"
             placeholder="+86 000 0000"
             value={form.phone}
@@ -132,7 +133,7 @@ export default function AgentForm({ onCreated }: { onCreated?: () => void }) {
           <Field label="Profit/Cont.">
             <input
               name="profit_per_container"
-              type="number"
+              type="number" inputMode="decimal"
               placeholder="0"
               value={form.profit_per_container}
               onChange={handleChange}
@@ -142,7 +143,7 @@ export default function AgentForm({ onCreated }: { onCreated?: () => void }) {
           <Field label="MBL Fee">
             <input
               name="mbl_fee"
-              type="number"
+              type="number" inputMode="decimal"
               placeholder="0"
               value={form.mbl_fee}
               onChange={handleChange}

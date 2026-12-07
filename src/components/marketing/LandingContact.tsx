@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { validateDemoLead, type DemoLead, type LeadField } from '@/src/lib/demo-lead'
 import { PLATFORM_CONTACT_EMAIL, PLATFORM_ORIGIN } from '@/src/lib/platform-branding'
 import { emitMeasurement, measureOperation } from '@/src/lib/browser/measurements'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 const inputClassName =
   'rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-base text-white placeholder-slate-400 outline-none transition focus:border-[#EF8E01]/60 focus:ring-1 focus:ring-[#EF8E01]/30'
@@ -190,17 +191,14 @@ export function LandingContact() {
 
         <label htmlFor="demo-telefono" className="flex flex-col gap-2 text-sm font-medium text-slate-200">
           <span>WhatsApp o teléfono <span className="font-normal text-slate-400">(opcional, agiliza la coordinación)</span></span>
-          <input
+          <PhoneInput
             ref={telefonoRef}
             disabled={submitting}
             id="demo-telefono"
             name="telefono"
-            autoComplete="tel"
-            inputMode="tel"
             maxLength={40}
             aria-invalid={Boolean(fieldErrors.telefono)}
             aria-describedby={fieldErrors.telefono ? 'demo-telefono-error' : undefined}
-            type="tel"
             placeholder="Código de país + número"
             value={form.telefono}
             onChange={(event) => {

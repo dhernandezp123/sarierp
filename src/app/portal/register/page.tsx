@@ -10,6 +10,7 @@ import { TermsAcknowledgement } from '@/src/components/legal/TermsAcknowledgemen
 import { signupLegalAcceptance } from '@/src/lib/legal-documents'
 import { useTenant } from '@/src/components/tenant/TenantProvider'
 import { TenantBrand } from '@/src/components/tenant/TenantBrand'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 export default function PortalRegisterPage() {
   const tenant = useTenant()
@@ -118,7 +119,7 @@ export default function PortalRegisterPage() {
               <label className="block space-y-1.5"><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">Apellido</span><input aria-label="Apellido" className={fieldClass} value={apellido} onChange={(event) => setApellido(event.target.value)} placeholder="Apellido" autoComplete="family-name" required /></label>
             </div>
             <label className="block space-y-1.5"><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">Empresa o nombre comercial</span><input aria-label="Empresa o nombre comercial" className={fieldClass} value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Empresa o nombre comercial" autoComplete="organization" required /></label>
-            <label className="block space-y-1.5"><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">Teléfono (opcional)</span><input aria-label="Teléfono (opcional)" className={fieldClass} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Teléfono (opcional)" autoComplete="tel" /></label>
+            <label className="block space-y-1.5"><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">Teléfono (opcional)</span><PhoneInput aria-label="Teléfono (opcional)" className={fieldClass} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Teléfono (opcional)" /></label>
             <label className="block space-y-1.5"><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">Correo electrónico</span><input aria-label="Correo electrónico" className={fieldClass} type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Correo electrónico" autoComplete="email" required /></label>
             <label className="block space-y-1.5"><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">Contraseña (mínimo 8 caracteres)</span><input aria-label="Contraseña (mínimo 8 caracteres)" className={fieldClass} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Contraseña (mínimo 8 caracteres)" autoComplete="new-password" required /></label>
             <label className="block space-y-1.5"><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">Confirmar contraseña</span><input aria-label="Confirmar contraseña" className={fieldClass} type={showPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Confirmar contraseña" autoComplete="new-password" required /></label>

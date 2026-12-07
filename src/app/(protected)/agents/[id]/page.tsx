@@ -20,6 +20,7 @@ import {
   cardClass,
   fieldClass,
 } from '@/src/lib/ui-classes'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -301,7 +302,7 @@ export default function AgentDetailPage() {
           </AgentField>
           <AgentField label="Teléfono" editing={editing}>
             {editing ? (
-              <input value={formData?.phone || ''} onChange={(e) => setField('phone', e.target.value)} className={fieldClass} />
+              <PhoneInput value={formData?.phone || ''} onChange={(e) => setField('phone', e.target.value)} className={fieldClass} />
             ) : <span>{agent.phone || '—'}</span>}
           </AgentField>
         </div>
@@ -435,7 +436,7 @@ export default function AgentDetailPage() {
               <div>
                 <label htmlFor="id-page-transito-dias" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Tránsito (días)</label>
                 <input id="id-page-transito-dias"
-                  type="number"
+                  type="number" inputMode="decimal"
                   min="0"
                   value={rateForm.transit_time ?? ''}
                   onChange={(e) => setRateForm((p) => ({ ...p, transit_time: e.target.value ? Number(e.target.value) : null }))}
@@ -445,7 +446,7 @@ export default function AgentDetailPage() {
               <div>
                 <label htmlFor="id-page-dias-libres-destino" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Días libres destino</label>
                 <input id="id-page-dias-libres-destino"
-                  type="number"
+                  type="number" inputMode="decimal"
                   min="0"
                   value={rateForm.free_days_destination ?? ''}
                   onChange={(e) => setRateForm((p) => ({ ...p, free_days_destination: e.target.value ? Number(e.target.value) : null }))}
@@ -580,7 +581,7 @@ export default function AgentDetailPage() {
                         </td>
                         <td className="pr-3 text-center">
                           <input
-                            type="number"
+                            type="number" inputMode="decimal"
                             value={editingRateData.transit_time ?? ''}
                             onChange={(e) => setEditingRateData((p) => p ? { ...p, transit_time: e.target.value ? Number(e.target.value) : null } : p)}
                             className={`${fieldClass} w-16 text-center`}

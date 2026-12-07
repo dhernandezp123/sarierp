@@ -212,7 +212,7 @@ export default function MiamiIngresoPage() {
                   ))}
                 </div>
               </div>
-              <input id="miami-ingreso-peso" type="number" step="0.01" min="0" value={form.weight} onChange={set('weight')} placeholder="0.00" className={fieldClass} />
+              <input id="miami-ingreso-peso" type="number" inputMode="decimal" step="0.01" min="0" value={form.weight} onChange={set('weight')} placeholder="0.00" className={fieldClass} />
               {parseFloat(form.weight) > 0 && (
                 <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                   ≈ {weightUnit === 'lbs'
@@ -233,7 +233,7 @@ export default function MiamiIngresoPage() {
                 <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
                   {['Largo', 'Ancho', 'Alto'][i]}
                 </label>
-                <input type="number" step="0.01" min="0" value={form[key]} onChange={set(key)} placeholder="0.00" className={fieldClass} />
+                <input type="number" inputMode="decimal" step="0.01" min="0" value={form[key]} onChange={set(key)} placeholder="0.00" className={fieldClass} />
               </div>
             ))}
           </div>

@@ -1889,7 +1889,7 @@ export default function RoutingBookingChildPage() {
 
             <Field label="Días de tránsito estimados">
               <input
-                type="number"
+                type="number" inputMode="decimal"
                 value={booking.estimated_transit_days ?? ''}
                 onChange={(e) =>
                   setBooking({
@@ -1913,7 +1913,7 @@ export default function RoutingBookingChildPage() {
             ) : (
               <Field label="Días de tránsito reales">
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   value={booking.real_transit_days ?? ''}
                   onChange={(e) =>
                     setBooking({
@@ -2092,7 +2092,7 @@ export default function RoutingBookingChildPage() {
                       </td>
                       <td className="pr-4">
                         <input
-                          type="number"
+                          type="number" inputMode="decimal"
                           min="1"
                           value={row.quantity}
                           onChange={(e) =>
@@ -2287,7 +2287,7 @@ export default function RoutingBookingChildPage() {
 
             <Field label="Días libres">
               <input
-                type="number"
+                type="number" inputMode="decimal"
                 value={booking.free_days ?? ''}
                 onChange={(e) =>
                   setBooking({

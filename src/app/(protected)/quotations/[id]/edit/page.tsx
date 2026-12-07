@@ -47,6 +47,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/src/lib/ui-classes'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 const formatNumber = (value: number, decimals = 2) =>
   Number(value || 0).toLocaleString('en-US', {
@@ -1164,7 +1165,7 @@ export default function EditQuotationPage() {
 
               <div className={fieldGroupClass}>
                 <label htmlFor="edit-page-telefono-de-contacto" className={formLabelClass}>Teléfono de contacto</label>
-              <input id="edit-page-telefono-de-contacto"
+              <PhoneInput id="edit-page-telefono-de-contacto"
                 name="contact_phone"
                 placeholder="Teléfono de contacto"
                 value={formData.contact_phone || ''}

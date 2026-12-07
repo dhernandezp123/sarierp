@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type InputHTMLAttributes, type Ref } from 'react'
+import { numericInputModeForMin } from '@/src/lib/input-modes'
 
 type NumberInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value'> & {
   type?: 'number'
@@ -20,6 +21,8 @@ export function NumberInput({ value, onChange, onBlur, onWheel, ref, ...props }:
     {...props}
     ref={ref}
     type="number"
+    // Teclado decimal puro en móvil cuando el campo no admite negativos.
+    inputMode={props.inputMode ?? numericInputModeForMin(props.min)}
     value={value === undefined ? undefined : display}
     onWheel={event => {
       // Release focus before the browser steps the number; keep page scrolling native.

@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import { FormField, FormSection } from '@/src/components/ui/form-field'
+import { NumberInput } from '@/src/components/ui/NumberInput'
 import { CargoLinesEditor } from '@/src/components/quotations/CargoLinesEditor'
 import { ContainerLinesEditor } from '@/src/components/quotations/ContainerLinesEditor'
 import { cardClass, fieldClass } from '@/src/lib/ui-classes'
@@ -93,19 +94,19 @@ export function QuotationCargoSection({
             </FormField>
 
             <FormField label="Peso KG">
-              <input name="peso_kg" placeholder="0.00" value={formData.peso_kg} onChange={handleChange} className={fieldClass} />
+              <NumberInput min="0" step="any" name="peso_kg" placeholder="0.00" value={formData.peso_kg} onChange={handleChange} className={fieldClass} />
             </FormField>
 
             <FormField label="Peso bruto">
-              <input name="gross_weight" placeholder="0.00" value={formData.gross_weight} onChange={handleChange} className={fieldClass} />
+              <NumberInput min="0" step="any" name="gross_weight" placeholder="0.00" value={formData.gross_weight} onChange={handleChange} className={fieldClass} />
             </FormField>
 
             <FormField label="CBM">
-              <input name="volumen_cbm" placeholder="0.000" value={formData.volumen_cbm} onChange={handleChange} className={fieldClass} />
+              <NumberInput min="0" step="any" name="volumen_cbm" placeholder="0.000" value={formData.volumen_cbm} onChange={handleChange} className={fieldClass} />
             </FormField>
 
             <FormField label="Bultos">
-              <input name="cantidad_bultos" placeholder="0" value={formData.cantidad_bultos} onChange={handleChange} className={fieldClass} />
+              <NumberInput min="0" step="1" name="cantidad_bultos" placeholder="0" value={formData.cantidad_bultos} onChange={handleChange} className={fieldClass} />
             </FormField>
           </>
         )}

@@ -1,5 +1,26 @@
 # Sari Express ERP — Hardening y Trial
 
+### 07/12/2026 - UX-NUMERIC-INPUTS-01 - Teléfonos sin letras y teclado numérico en móvil
+
+- Estado: implementado localmente, sin commit ni despliegue. Prueba en iPhone y Android pendiente.
+- Origen: en móvil, los campos de teléfono abrían el teclado de letras y aceptaban cualquier texto. Varios campos numéricos tenían el mismo problema. Inventario AST de todos los `<input>` de `src/`: 21 teléfonos editables (solo 4 con `type="tel"`/`inputMode="tel"` y ninguno filtraba letras), 144 controles numéricos y campos numéricos definidos como texto.
+- **Teléfonos:** nuevo `PhoneInput` (`src/components/ui/PhoneInput.tsx`) con `type="tel"`, `inputMode="tel"` y `autoComplete="tel"` por defecto. Al escribir o pegar, `sanitizePhoneInput` (`src/lib/input-modes.ts`) descarta todo salvo dígitos y `+ - ( ) . /` y espacios; el padre recibe el valor ya depurado. Se aplica a 21 campos: clientes (nuevo, editar, perfil, diálogo de alta; teléfono 1 y 2), agentes (formulario y ficha), proveedores, contacto de cotización (nueva y editar), compras (boleta), Shipping Instruction (proveedor), Configuración de empresa (principal, secundario, SARI USA, Miami), números de WhatsApp, landing, y en el portal el registro y el pickup. Queda fuera el teléfono del consignatario en Booking, que es de solo lectura.
+- **Error de datos corregido:** en cotización FCL/FTL, Peso KG, Peso bruto, CBM y Bultos eran texto libre guardado con `Number(...)`; escribir "1,200 kg" guardaba `NaN`. Ahora usan `NumberInput` con `min="0"`.
+- **Pricing:** Días libres (columna `integer`) y Costo/Venta unitarios del cargo manual pasan de texto a `type="number"` con `min="0"`.
+- **Teclado decimal:**
+  - `NumberInput`, y por tanto `FinanceNumberInput`, usa `inputMode="decimal"` cuando `min >= 0`. Sin `min`, o con `min` negativo, conserva el teclado de `type="number"`, que permite escribir el signo menos.
+  - `inputMode="decimal"` en 62 `<input type="number">` nativos: 36 con `min >= 0` y 26 sin `min` pero no negativos por negocio (pesos, medidas, días de crédito/tránsito/libres, cantidades, costos y venta que Pricing ya valida como no negativos, MBL fee, profit, cargos de Miami).
+  - Se excluyen "Días libres restantes" de Booking, que puede ser negativo, y un campo deshabilitado de seguro.
+  - ZIP de Miami: `inputMode="numeric"`.
+- Fuera de alcance, a propósito: el RTN/TAXID de empresa, los RTN/NIT de clientes y proveedores, la identidad, el CAI, los correlativos con guiones y los códigos postales genéricos. Admiten letras o guiones en otros países o formatos, y el teclado numérico de iOS no tiene guion.
+- Archivos: `src/lib/input-modes.ts` y `src/components/ui/PhoneInput.tsx` (nuevos), `src/components/ui/NumberInput.tsx`, `tests/phone-input.test.mjs` (nuevo) y 27 pantallas o componentes en `src/app/(protected)`, `src/app/portal` y `src/components`. SQL: ninguno.
+- Validaciones: `npx tsc --noEmit`, `npm test` 774/774, `npm run lint:ci` con 0 regresiones, `npm run check:finance-ui` y `npm run build` (134/134 páginas).
+- Riesgos / pendiente:
+  - Probar en iPhone y Android: teclado telefónico y decimal, pegar un número con letras, y guardar cliente, agente, proveedor y cotización.
+  - En dispositivos con región que usa coma decimal, el teclado decimal de iOS muestra "," y `type="number"` puede rechazarla. Honduras y EE. UU. usan punto.
+  - RRHH, ajuste de vacaciones ("Corrección"): admite días negativos, pero usa `inputMode="numeric"`, cuyo teclado en iOS no tiene signo menos. Requiere un control de signo (suma/resta); no se cambió.
+  - Los teléfonos ya guardados con letras (por ejemplo "ext.") se muestran igual, pero al editarlos se eliminan las letras.
+
 ### 04/12/2026 - UX-A11Y-TRUTH-01 - Teclado, etiquetas, errores visibles y fechas (revisión unslop-anything)
 
 - Estado: publicado en Production el 04/12/2026, commit funcional `bc66cec`. UAT autenticada con teclado y lector de pantalla pendiente.

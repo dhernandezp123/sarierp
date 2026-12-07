@@ -153,7 +153,7 @@ export function CargoLinesEditor({
                     <div className="flex flex-col gap-1">
                       <label className={lineLabelClass}>Cant.</label>
                       <input aria-label="Cant."
-                        type="number"
+                        type="number" inputMode="decimal"
                         min="1"
                         step="any"
                         placeholder="1"
@@ -218,7 +218,7 @@ export function CargoLinesEditor({
                       <div className="flex flex-col gap-1">
                         <label className={lineLabelClass}>CBM total de la línea</label>
                         <input aria-label="CBM total de la línea"
-                          type="number"
+                          type="number" inputMode="decimal"
                           min="0"
                           step="any"
                           placeholder="CBM total de la línea"
@@ -233,7 +233,7 @@ export function CargoLinesEditor({
                       <label className={lineLabelClass}>Peso unit. {lineWeightUnit}</label>
                       <div className="grid grid-cols-[1fr_82px] gap-2">
                         <input
-                          type="number"
+                          type="number" inputMode="decimal"
                           step="any"
                           placeholder={`Peso unit. ${lineWeightUnit}`}
                           value={line.weight}
@@ -269,7 +269,7 @@ export function CargoLinesEditor({
                         <div key={key} className="flex flex-col gap-1">
                           <label className={lineLabelClass}>{label}</label>
                           <input
-                            type="number"
+                            type="number" inputMode="decimal"
                             step="any"
                             placeholder="0"
                             value={line[key]}

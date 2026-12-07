@@ -28,6 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/src/components/ui/dialog'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 type ClientOption = {
   id: string
@@ -452,7 +453,7 @@ export default function ClientProfileDialog({
                     <input name="contacto" value={form.contacto} onChange={handleChange} className={fieldClass} />
                   </Field>
                   <Field label="Teléfono">
-                    <input name="telefono" value={form.telefono} onChange={handleChange} className={fieldClass} />
+                    <PhoneInput name="telefono" value={form.telefono} onChange={handleChange} className={fieldClass} />
                   </Field>
                   <Field label="Origen frecuente">
                     <input name="origen_frecuente" value={form.origen_frecuente} onChange={handleChange} className={fieldClass} />
@@ -461,7 +462,7 @@ export default function ClientProfileDialog({
                     <input name="contacto_2" value={form.contacto_2} onChange={handleChange} className={fieldClass} />
                   </Field>
                   <Field label="Teléfono secundario">
-                    <input name="telefono_2" value={form.telefono_2} onChange={handleChange} className={fieldClass} />
+                    <PhoneInput name="telefono_2" value={form.telefono_2} onChange={handleChange} className={fieldClass} />
                   </Field>
                 </div>
               </Section>
@@ -523,11 +524,11 @@ export default function ClientProfileDialog({
                   </Field>
                   {isCreditPayment(form.condicion_pago) && (
                     <Field label="Días de crédito">
-                      <input type="number" min="0" name="dias_credito" value={form.dias_credito} onChange={handleChange} className={fieldClass} />
+                      <input type="number" inputMode="decimal" min="0" name="dias_credito" value={form.dias_credito} onChange={handleChange} className={fieldClass} />
                     </Field>
                   )}
                   <Field label="Límite de crédito">
-                    <input type="number" min="0" step="0.01" name="limite_credito" value={form.limite_credito} onChange={handleChange} className={fieldClass} />
+                    <input type="number" inputMode="decimal" min="0" step="0.01" name="limite_credito" value={form.limite_credito} onChange={handleChange} className={fieldClass} />
                   </Field>
                   <Field label="Moneda del límite">
                     <select name="moneda_credito" value={form.moneda_credito} onChange={handleChange} className={fieldClass}>
@@ -569,7 +570,7 @@ export default function ClientProfileDialog({
                     </label>
                     {form.asegura_carga && (
                       <Field label="Porcentaje de seguro (%)">
-                        <input type="number" min="0" step="0.01" name="seguro_porcentaje" value={form.seguro_porcentaje} onChange={handleChange} className={fieldClass} />
+                        <input type="number" inputMode="decimal" min="0" step="0.01" name="seguro_porcentaje" value={form.seguro_porcentaje} onChange={handleChange} className={fieldClass} />
                       </Field>
                     )}
                   </div>

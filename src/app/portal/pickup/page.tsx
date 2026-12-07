@@ -8,6 +8,7 @@ import { formatDateShort, toDateInputValue, formatDate } from '@/src/lib/format'
 import { PortalError } from '@/src/components/portal/PortalFeedback'
 import { supabase } from '@/src/lib/supabase/client'
 import { useUser } from '@/src/hooks/useUser'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 type PickupRequest = {
   id: string
@@ -156,7 +157,7 @@ export default function PickupPage() {
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">Teléfono de contacto</label>
-                <input aria-label="Teléfono de contacto" type="tel" value={form.contact_phone} onChange={set('contact_phone')} placeholder="+504 0000-0000" className={fieldClass} />
+                <PhoneInput aria-label="Teléfono de contacto" value={form.contact_phone} onChange={set('contact_phone')} placeholder="+504 0000-0000" className={fieldClass} />
               </div>
             </div>
             <div>

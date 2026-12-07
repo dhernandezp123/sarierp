@@ -21,6 +21,7 @@ import {
   DEPARTAMENTOS_HN,
   PAISES_FRECUENTES,
 } from '../../../../lib/constants/honduras'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 const initialFormData = {
   nombre: '',
@@ -291,7 +292,7 @@ export default function NuevoClientePage() {
             </Field>
 
             <Field label="Telefono">
-              <input
+              <PhoneInput
                 name="telefono"
                 placeholder="+504 0000-0000"
                 value={formData.telefono}
@@ -482,7 +483,7 @@ export default function NuevoClientePage() {
               <Field label="Dias de credito">
                 <input
                   name="dias_credito"
-                  type="number"
+                  type="number" inputMode="decimal"
                   placeholder="30"
                   value={formData.dias_credito}
                   onChange={handleChange}
@@ -569,7 +570,7 @@ export default function NuevoClientePage() {
             {formData.asegura_carga && (
               <Field label="Porcentaje de seguro (%)">
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   name="seguro_porcentaje"
                   min="0"
                   step="0.01"

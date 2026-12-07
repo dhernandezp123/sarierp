@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { supabase } from '@/src/lib/supabase/client'
 import { cardClass, fieldClass, primaryButtonClass, secondaryButtonClass } from '@/src/lib/ui-classes'
 import { UnsavedChangesGuard, markFormSaved } from '@/src/components/ui/UnsavedChangesGuard'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 type Agente = { id: string; name: string }
 
@@ -160,7 +161,7 @@ export function SupplierForm({onCreated,onCancel,onSavingChange}: {onCreated:(id
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Telefono</label>
-            <input aria-label="Telefono" value={form.telefono} onChange={set('telefono')} className={fieldClass} placeholder="+1 (305) 000-0000" />
+            <PhoneInput aria-label="Telefono" value={form.telefono} onChange={set('telefono')} className={fieldClass} placeholder="+1 (305) 000-0000" />
           </div>
         </div>
       </section>

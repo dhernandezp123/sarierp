@@ -19,6 +19,7 @@ import {
 import { loadCurrentCompanySettings } from '@/src/lib/company-settings'
 import { canManageCompanySettings } from '@/src/lib/permissions'
 import { BillingOfficesSettings } from '@/src/components/invoicing/BillingOfficesSettings'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 type CompanySettings = {
   usa_legal_name: string
@@ -562,7 +563,7 @@ export default function CompanySettingsPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <Field label="Teléfono principal">
-                <input
+                <PhoneInput
                   value={form.phone ?? ''}
                   onChange={(e) => set('phone', e.target.value)}
                   disabled={!canEditSettings}
@@ -571,7 +572,7 @@ export default function CompanySettingsPage() {
                 />
               </Field>
               <Field label="Teléfono secundario">
-                <input
+                <PhoneInput
                   value={form.phone_2 ?? ''}
                   onChange={(e) => set('phone_2', e.target.value)}
                   disabled={!canEditSettings}
@@ -686,7 +687,7 @@ export default function CompanySettingsPage() {
             <BillingOfficesSettings />
             <section className="space-y-4"><h3 className="font-semibold">Emisor de factura manual SARI USA</h3><p className="text-sm text-slate-500">Datos propios del emisor estadounidense. Los documentos guardados conservan su encabezado.</p><div className="grid gap-4 md:grid-cols-2"><Field label="Razón social SARI USA"><input className={fieldClass} value={form.usa_legal_name} disabled={!canEditSettings} maxLength={500} onChange={e => set('usa_legal_name', e.target.value)} /></Field>
 <Field label="Dirección SARI USA"><input className={fieldClass} value={form.usa_address} disabled={!canEditSettings} maxLength={500} onChange={e => set('usa_address', e.target.value)} /></Field>
-<Field label="Teléfono principal SARI USA"><input className={fieldClass} value={form.usa_phone} disabled={!canEditSettings} maxLength={500} onChange={e => set('usa_phone', e.target.value)} /></Field>
+<Field label="Teléfono principal SARI USA"><PhoneInput className={fieldClass} value={form.usa_phone} disabled={!canEditSettings} maxLength={500} onChange={e => set('usa_phone', e.target.value)} /></Field>
 <Field label="Correo SARI USA"><input className={fieldClass} value={form.usa_email} disabled={!canEditSettings} maxLength={500} onChange={e => set('usa_email', e.target.value)} /></Field>
 <Field label="Sitio web SARI USA"><input className={fieldClass} value={form.usa_website} disabled={!canEditSettings} maxLength={500} onChange={e => set('usa_website', e.target.value)} /></Field></div></section>
             <Field label="Nota de pie de factura">
@@ -897,12 +898,11 @@ export default function CompanySettingsPage() {
               />
             </Field>
             <Field label="Teléfono">
-              <input
+              <PhoneInput
                 value={form.miami_phone ?? ''}
                 onChange={(e) => set('miami_phone', e.target.value)}
                 disabled={!canEditSettings}
                 placeholder="+1 (305) 000-0000"
-                type="tel"
                 className={`${fieldClass} disabled:opacity-60`}
               />
             </Field>
@@ -928,6 +928,8 @@ export default function CompanySettingsPage() {
             </Field>
             <Field label="ZIP">
               <input
+                inputMode="numeric"
+                autoComplete="postal-code"
                 value={form.miami_zip ?? ''}
                 onChange={(e) => set('miami_zip', e.target.value)}
                 disabled={!canEditSettings}

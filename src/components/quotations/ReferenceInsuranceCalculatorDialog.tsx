@@ -92,7 +92,7 @@ export default function ReferenceInsuranceCalculatorDialog({
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span className={fieldLabelClass}>Valor de mercancía / FOB (USD)</span>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               min="0"
               step="0.01"
               value={values.invoiceValue}
@@ -104,7 +104,7 @@ export default function ReferenceInsuranceCalculatorDialog({
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span className={fieldLabelClass}>Flete y servicios (USD)</span>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               min="0"
               step="0.01"
               value={values.freightValue}
@@ -116,7 +116,7 @@ export default function ReferenceInsuranceCalculatorDialog({
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span className={fieldLabelClass}>Impuestos nacionales (USD)</span>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               min="0"
               step="0.01"
               value={values.nationalTaxes}
@@ -128,7 +128,7 @@ export default function ReferenceInsuranceCalculatorDialog({
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span className={fieldLabelClass}>Tarifa de seguro (%)</span>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               min="0"
               step="0.01"
               value={values.ratePercent}

@@ -1661,10 +1661,10 @@ export function BillOfLadingEditor({
           </Field>
         )}
         <Field label="Originales">
-          <input type="number" min={0} value={form.originals_count} onChange={set('originals_count')} className={fieldClass} />
+          <input type="number" inputMode="decimal" min={0} value={form.originals_count} onChange={set('originals_count')} className={fieldClass} />
         </Field>
         <Field label="Copias">
-          <input type="number" min={0} value={form.copies_count} onChange={set('copies_count')} className={fieldClass} />
+          <input type="number" inputMode="decimal" min={0} value={form.copies_count} onChange={set('copies_count')} className={fieldClass} />
         </Field>
         <div className="flex items-center gap-2 pt-5">
           <input
@@ -1803,16 +1803,16 @@ export function BillOfLadingEditor({
           <input value={form.marks_and_numbers} onChange={set('marks_and_numbers')} className={fieldClass} />
         </Field>
         <Field label="Cantidad de bultos">
-          <input type="number" min={0} value={form.number_of_packages} onChange={set('number_of_packages')} className={fieldClass} />
+          <input type="number" inputMode="decimal" min={0} value={form.number_of_packages} onChange={set('number_of_packages')} className={fieldClass} />
         </Field>
         <Field label="Tipo de bulto">
           <input value={form.package_type} onChange={set('package_type')} className={fieldClass} placeholder="Cajas, Pallets, etc." />
         </Field>
         <Field label="Peso bruto (KG)">
-          <input type="number" step="0.01" min={0} value={form.gross_weight_kg} onChange={set('gross_weight_kg')} className={fieldClass} />
+          <input type="number" inputMode="decimal" step="0.01" min={0} value={form.gross_weight_kg} onChange={set('gross_weight_kg')} className={fieldClass} />
         </Field>
         <Field label="Volumen (CBM)">
-          <input type="number" step="0.001" min={0} value={form.measurement_cbm} onChange={set('measurement_cbm')} className={fieldClass} />
+          <input type="number" inputMode="decimal" step="0.001" min={0} value={form.measurement_cbm} onChange={set('measurement_cbm')} className={fieldClass} />
         </Field>
       </SectionCard>
 
@@ -1881,7 +1881,7 @@ export function BillOfLadingEditor({
                       ))}
                       <td className="pr-2 py-1 w-16">
                         <input
-                          type="number"
+                          type="number" inputMode="decimal"
                           min={1}
                           value={c.quantity}
                           onChange={(e) => {
@@ -1895,7 +1895,7 @@ export function BillOfLadingEditor({
                       {(['gross_weight_kg', 'measurement_cbm'] as const).map((field) => (
                         <td key={field} className="pr-2 py-1 w-24">
                           <input
-                            type="number"
+                            type="number" inputMode="decimal"
                             step="0.01"
                             min={0}
                             value={c[field]}

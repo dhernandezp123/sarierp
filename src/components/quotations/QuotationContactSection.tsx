@@ -2,6 +2,7 @@
 
 import { cardClass, fieldClass } from '@/src/lib/ui-classes'
 import type { QuotationFieldChange, QuotationFormData } from '@/src/lib/quotation-form'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 /** Contacto del cliente; se autocompleta al elegir el cliente y se puede ajustar. */
 export function QuotationContactSection({ formData, handleChange }: {
@@ -53,7 +54,7 @@ export function QuotationContactSection({ formData, handleChange }: {
           <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Teléfono
           </label>
-          <input
+          <PhoneInput
             name="contact_phone"
             placeholder="+504 0000-0000"
             value={formData.contact_phone}

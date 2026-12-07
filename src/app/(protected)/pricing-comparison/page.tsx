@@ -4451,7 +4451,7 @@ const profitabilityColor =
                                       </label>
 
                                       <input
-                                        type="number"
+                                        type="number" inputMode="decimal"
                                         placeholder="Costo unitario proveedor"
                                         value={currentLine?.ocean_freight || ''}
                                         onChange={(e) => {
@@ -4676,6 +4676,9 @@ const profitabilityColor =
 
                             <input
                               className={cn(fieldClass, 'mt-1 w-full')}
+                              type="number" inputMode="decimal"
+                              min="0"
+                              step="1"
                               placeholder="Días libres destino"
                               value={agentForm.free_days_destination}
                               onChange={(e) =>
@@ -4726,7 +4729,7 @@ const profitabilityColor =
                           </label>
 
                           <input
-                            type="number"
+                            type="number" inputMode="decimal"
                             name="exw_cost"
                             value={agentForm.exw_cost}
                             onChange={handleAgentChange}
@@ -4741,7 +4744,7 @@ const profitabilityColor =
                           <label htmlFor="agent-mbl-quantity" className={labelClass}>Cantidad de MBL</label>
                           <input
                             id="agent-mbl-quantity"
-                            type="number"
+                            type="number" inputMode="decimal"
                             name="mbl_quantity"
                             min="1"
                             step="1"
@@ -5408,7 +5411,7 @@ const profitabilityColor =
                                 QTY
                               </label>
                               <input
-                                type="number"
+                                type="number" inputMode="decimal"
                                 placeholder="1"
                                 value={pricingForm.quantity}
                                 onChange={(e) =>
@@ -5429,6 +5432,9 @@ const profitabilityColor =
                               </label>
                               <input
                                 name="cost_amount"
+                                type="number" inputMode="decimal"
+                                min="0"
+                                step="any"
                                 placeholder="0.00"
                                 value={pricingForm.cost_amount}
                                 onChange={handlePricingChange}
@@ -5442,6 +5448,9 @@ const profitabilityColor =
                               </label>
                               <input
                                 name="sale_amount"
+                                type="number" inputMode="decimal"
+                                min="0"
+                                step="any"
                                 placeholder="0.00"
                                 value={pricingForm.sale_amount}
                                 onChange={handlePricingChange}
@@ -5680,7 +5689,7 @@ const profitabilityColor =
                                       </label>
                                       <input
                                         className={fieldClass}
-                                        type="number"
+                                        type="number" inputMode="decimal"
                                         min="1"
                                         value={line.quantity ?? ''}
                                         onChange={(e) =>
@@ -5713,7 +5722,7 @@ const profitabilityColor =
                                       </label>
                                       <input
                                         className={fieldClass}
-                                        type="number"
+                                        type="number" inputMode="decimal"
                                         value={line.weight_lbs ?? ''}
                                         onChange={(e) =>
                                           updateCargoLine(line.id, 'weight_lbs', e.target.value)
@@ -5730,7 +5739,7 @@ const profitabilityColor =
                                       </label>
                                       <input
                                         className={fieldClass}
-                                        type="number"
+                                        type="number" inputMode="decimal"
                                         value={line.length ?? ''}
                                         onChange={(e) =>
                                           updateCargoLine(line.id, 'length', e.target.value)
@@ -5745,7 +5754,7 @@ const profitabilityColor =
                                       </label>
                                       <input
                                         className={fieldClass}
-                                        type="number"
+                                        type="number" inputMode="decimal"
                                         value={line.width ?? ''}
                                         onChange={(e) =>
                                           updateCargoLine(line.id, 'width', e.target.value)
@@ -5760,7 +5769,7 @@ const profitabilityColor =
                                       </label>
                                       <input
                                         className={fieldClass}
-                                        type="number"
+                                        type="number" inputMode="decimal"
                                         value={line.height ?? ''}
                                         onChange={(e) =>
                                           updateCargoLine(line.id, 'height', e.target.value)
@@ -6096,7 +6105,7 @@ const profitabilityColor =
                                 <td className="p-2 text-sm">
                                   {editingPricingItemId === item.id ? (
                                     <input
-                                      type="number"
+                                      type="number" inputMode="decimal"
                                       value={editingPricingItemForm?.quantity || ''}
                                       onChange={(e) =>
                                         setEditingPricingItemForm({
@@ -6114,7 +6123,7 @@ const profitabilityColor =
                                 <td className="p-2 text-sm">
                                   {editingPricingItemId === item.id ? (
                                     <input
-                                      type="number"
+                                      type="number" inputMode="decimal"
                                       step="0.01"
                                       value={editingPricingItemForm?.cost_amount || ''}
                                       onChange={(e) =>
@@ -6137,7 +6146,7 @@ const profitabilityColor =
                                 <td className="p-2 text-sm">
                                   {editingPricingItemId === item.id ? (
                                     <input
-                                      type="number"
+                                      type="number" inputMode="decimal"
                                       step="0.01"
                                       value={editingPricingItemForm?.sale_amount || ''}
                                       onChange={(e) =>
@@ -6595,7 +6604,7 @@ const profitabilityColor =
             <div>
               <label htmlFor="pricing-comparison-venta-usd" className={labelClass}>Venta USD</label>
               <input id="pricing-comparison-venta-usd"
-                type="number"
+                type="number" inputMode="decimal"
                 min="0"
                 step="0.01"
                 value={miamiChargeForm.sale_amount}
@@ -7170,7 +7179,7 @@ const profitabilityColor =
               <label className="flex min-w-0 flex-col gap-1.5 text-sm text-blue-950 dark:text-blue-100">
                 <span className={fieldLabelClass}>Porcentaje de costo de la aseguradora (%)</span>
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   min="0.0001"
                   max="5"
                   step="0.01"

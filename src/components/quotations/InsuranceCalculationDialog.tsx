@@ -493,7 +493,7 @@ export function InsuranceCalculationDialog({
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span className={fieldLabelClass}>Valor factura / FOB</span>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               min="0"
               step="0.01"
               value={invoiceValue}
@@ -504,7 +504,7 @@ export function InsuranceCalculationDialog({
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span className={fieldLabelClass}>Servicios full cover declarados</span>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               min="0"
               step="0.01"
               value={freightValue}

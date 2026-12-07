@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/src/components/ui/dialog'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 const isCreditPayment = (value: string) =>
   value
@@ -244,7 +245,7 @@ export default function NewClientDialog({
               />
             </Field>
             <Field label="Teléfono">
-              <input
+              <PhoneInput
                 name="telefono"
                 placeholder="+504 0000-0000"
                 value={form.telefono}
@@ -306,7 +307,7 @@ export default function NewClientDialog({
               <Field label="Días de crédito">
                 <input
                   name="dias_credito"
-                  type="number"
+                  type="number" inputMode="decimal"
                   placeholder="30"
                   value={form.dias_credito}
                   onChange={handleChange}

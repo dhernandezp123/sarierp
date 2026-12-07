@@ -465,7 +465,7 @@ export default function ManifiestoDetailPage() {
             </div>
             <div className="w-28">
               <input
-                type="number"
+                type="number" inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={scanWeight}

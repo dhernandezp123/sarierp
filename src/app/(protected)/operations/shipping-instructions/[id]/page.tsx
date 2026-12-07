@@ -80,6 +80,7 @@ import {
   getShippingInstructionHandoffAccess,
   mergeShippingInstructionMutation,
 } from '@/src/lib/shipping-instruction-state'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 type OperationsUser = {
   id: string
@@ -1889,7 +1890,7 @@ export default function RoutingDetailPage() {
             </label>
             <label>
               <span className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Teléfono</span>
-              <input value={routing.supplier_phone || ''} onChange={(e) => updateRouting('supplier_phone', e.target.value)} disabled={!canEditSupplierInfo} className={inputClassName} />
+              <PhoneInput value={routing.supplier_phone || ''} onChange={(e) => updateRouting('supplier_phone', e.target.value)} disabled={!canEditSupplierInfo} className={inputClassName} />
             </label>
             <label>
               <span className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Dirección *</span>

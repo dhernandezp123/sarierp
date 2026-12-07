@@ -324,7 +324,7 @@ export function MiamiQuotationSection({
                 <div className="flex flex-col gap-1.5">
                   <label className={fieldLabelClass}>FT3</label>
                   <input aria-label="FT3"
-                    type="number"
+                    type="number" inputMode="decimal"
                     data-field="miami-ft3"
                     value={miami.miamiCalc.ft3}
                     onChange={(e) =>
@@ -341,7 +341,7 @@ export function MiamiQuotationSection({
                 <div className="flex flex-col gap-1.5">
                   <label className={fieldLabelClass}>Libras</label>
                   <input aria-label="Libras"
-                    type="number"
+                    type="number" inputMode="decimal"
                     value={miami.miamiCalc.lbs}
                     onChange={(e) =>
                       miami.setMiamiCalc({
@@ -476,7 +476,7 @@ export function MiamiQuotationSection({
                 <div className="flex flex-col gap-1.5">
                   <label className={fieldLabelClass}>Peso real (kg)</label>
                   <input aria-label="Peso real (kg)"
-                    type="number"
+                    type="number" inputMode="decimal"
                     data-field="miami-kg"
                     value={miami.miamiCalc.kg}
                     onChange={(e) =>
@@ -742,7 +742,7 @@ export function MiamiQuotationSection({
                       <div className="flex flex-col gap-1.5">
                         <label className={fieldLabelClass}>Monto (USD)</label>
                         <input aria-label="Monto (USD)"
-                          type="number"
+                          type="number" inputMode="decimal"
                           value={charge.amount || ''}
                           onChange={(e) =>
                             miami.setOriginCharges((prev) =>
@@ -873,7 +873,7 @@ export function MiamiQuotationSection({
                       <div className="flex flex-col gap-1.5">
                         <label className={fieldLabelClass}>Monto (USD)</label>
                         <input aria-label="Monto (USD)"
-                          type="number"
+                          type="number" inputMode="decimal"
                           value={charge.amount || ''}
                           onChange={(e) =>
                             miami.setDestinationCharges((prev) =>

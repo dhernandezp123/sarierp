@@ -15,6 +15,7 @@ import { ToggleSwitch } from '@/src/components/ui/toggle-switch'
 import { cardClass, fieldClass, primaryButtonClass, secondaryButtonClass } from '@/src/lib/ui-classes'
 import { formatDate } from '@/src/lib/format'
 import { WHATSAPP_SENDER_ROLES, formatWhatsappPhone, normalizeWhatsappPhone } from '@/src/lib/whatsapp-intake'
+import { PhoneInput } from '@/src/components/ui/PhoneInput'
 
 type Sender = { id: string; profile_id: string; phone: string; is_active: boolean; created_at: string }
 type Person = { id: string; nombre: string | null; apellido: string | null; rol: string }
@@ -122,7 +123,7 @@ function WhatsappSenders() {
             options={available.map(person => ({ value: person.id, label: personName(person), description: person.rol }))} />
         </FormField>
         <FormField label="Número con código de país" required hint={phone && !normalized ? 'Usa código de país y número, 8 a 15 dígitos' : normalized ? `Se guardará como ${formatWhatsappPhone(normalized)}` : 'Ejemplo: +504 9999 8888'}>
-          <input className={fieldClass} inputMode="tel" autoComplete="off" value={phone} disabled={busy} placeholder="+504 9999 8888"
+          <PhoneInput className={fieldClass} autoComplete="off" value={phone} disabled={busy} placeholder="+504 9999 8888"
             onChange={event => setPhone(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void add() }} />
         </FormField>
         <button type="button" className={`${primaryButtonClass} inline-flex items-center gap-2`} disabled={busy || !profileId || !normalized} onClick={() => void add()}>
