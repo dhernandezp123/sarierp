@@ -15,10 +15,29 @@ import {
   markFormSaved,
 } from '@/src/components/ui/UnsavedChangesGuard'
 import {
+  AGENT_EMAIL_TEMPLATE_KEYS,
   DEFAULT_EMAIL_TEMPLATES,
   getTemplateVariables,
   renderEmailTemplate,
 } from '@/src/lib/email-templates'
+import { buildAgentRateRequestVars } from '@/src/lib/agent-rate-request'
+
+// Importación EXW de ejemplo: muestra la dirección de recolección y el alcance completo.
+const AGENT_PREVIEW_QUOTE = {
+  quote_type: 'FCL',
+  trade_direction: 'import',
+  quotation_number: 'COT-2026-0148',
+  incoterm: 'EXW',
+  origen: 'Ningbo, China',
+  puerto_origen: 'Ningbo',
+  destino: 'San Pedro Sula, Honduras',
+  puerto_destino: 'Puerto Cortés',
+  pickup_address: 'No. 88 Industrial Rd., Yinzhou, Ningbo',
+  commodity: 'Muebles de oficina',
+  peso_kg: 18500,
+}
+const AGENT_PREVIEW_CONTAINERS = [{ quantity: 2, container_type_name: '40HC' }]
+const AGENT_PREVIEW_SIGNATURE = { userName: 'Equipo de Pricing', companyName: 'Sari Express' }
 
 type TemplateRow = {
   id: string
@@ -52,6 +71,12 @@ const PREVIEW_VARS: Record<string, Record<string, string>> = {
     valida_hasta: '31/08/2026',
     cierre: 'Saludos cordiales,\nSari Express — Equipo Comercial',
   },
+  [AGENT_EMAIL_TEMPLATE_KEYS.es]: buildAgentRateRequestVars(
+    AGENT_PREVIEW_QUOTE, AGENT_PREVIEW_CONTAINERS, [], 'es', AGENT_PREVIEW_SIGNATURE
+  ),
+  [AGENT_EMAIL_TEMPLATE_KEYS.en]: buildAgentRateRequestVars(
+    AGENT_PREVIEW_QUOTE, AGENT_PREVIEW_CONTAINERS, [], 'en', AGENT_PREVIEW_SIGNATURE
+  ),
 }
 
 function formatUpdatedAt(value: string | null) {

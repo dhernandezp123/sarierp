@@ -72,6 +72,8 @@ import { QuotationOptionsPanel } from '@/src/components/pricing/QuotationOptions
 import { InsuranceCalculationDetails } from '@/src/components/pricing/InsuranceCalculationDetails'
 import { AgentContainerRateBreakdown } from '@/src/components/pricing/AgentContainerRateBreakdown'
 import { AgentQuoteNotes } from '@/src/components/pricing/AgentQuoteNotes'
+import { AgentRateRequest } from '@/src/components/pricing/AgentRateRequest'
+import { canRequestAgentRates } from '@/src/lib/agent-rate-request'
 import {
   getClientVisibleQuotationOptions,
   requiresNewCommercialOptionSelection,
@@ -4071,6 +4073,22 @@ const profitabilityColor =
                   >
                     Ver detalle de cotización
                   </button>
+                )}
+                {canManagePricing && selectedQuote && canRequestAgentRates(selectedQuote) && (
+                  <AgentRateRequest
+                    key={selectedQuote.id}
+                    quotation={selectedQuote}
+                    containers={quotationContainers}
+                    cargo={cargoLines}
+                    agents={agents}
+                    signature={{
+                      userName: [profile?.nombre, profile?.apellido].filter(Boolean).join(' '),
+                      companyName: getCompanyTradeName(companyBranding),
+                    }}
+                    ownEmail={profile?.email}
+                    canEditTemplates={userRole === 'Admin'}
+                    disabled={selectedQuoteLoading}
+                  />
                 )}
               </div>
             </CardContent>

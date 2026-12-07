@@ -16088,6 +16088,48 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Commit: f7dd5c7 y 356ff3a (tras rebase), b64c596 (preparación) y el registro
   de esta aplicación.
 
+### 07/12/2026 - FLOW-085 - Solicitud bilingüe de tarifas a agentes
+
+- Estado: implementado localmente; pendiente de aplicar la migración, revisión
+  visual y UAT autenticado.
+- En el comparativo, Admin/Pricing genera una solicitud LCL/FCL en español o
+  inglés, la edita, elige agentes y la abre en su correo (un agente en Para;
+  varios en CCO con el usuario en Para) o copia asunto/cuerpo. Miami LCL/Aéreo y
+  Aduanas quedan fuera porque tienen tarifa propia.
+- Plantillas: `solicitud_tarifas_agente_es` y `_en` en `email_templates`,
+  editables por Admin en Configuración > Plantillas con vista previa; respaldo
+  idéntico en `DEFAULT_EMAIL_TEMPLATES`. Se excluyen del correo al cliente y de
+  Acciones Rápidas.
+- Datos: el alcance a cotizar se calcula por Incoterm y operación (Sari atiende
+  el tramo local). La dirección de recolección solo va en importaciones EXW/FCA
+  y la de entrega solo en exportaciones DAP/DDP; si faltan quedan por
+  confirmar. La dirección local del cliente, su identidad, precios, tarifa
+  objetivo y notas no salen. FCL usa `quotation_containers`; LCL usa
+  `quotation_cargo_lines` con kg y m³ formateados. Los vacíos guardados como 0,
+  la fecha de carga lista, IMO/UN y apilable (LCL) quedan por confirmar.
+  Firma con nombre del usuario y nombre comercial.
+- Revisión del primer borrador (texto fijo en código, dirección del cliente
+  enviada al agente, Incoterm sin efecto, botón en Miami LCL, pesos 0, números
+  sin formato) corregida en esta misma entrada antes del commit.
+- Archivos: `src/lib/agent-rate-request.ts`, `src/lib/email-templates.ts`,
+  `src/components/pricing/AgentRateRequest.tsx`, comparativo de Pricing,
+  `settings/email-templates`, `tests/agent-rate-request.test.mjs`.
+- SQL: `20261207130000_agent_rate_request_email_templates.sql` (semilla por
+  empresa, `on conflict do nothing`) y
+  `supabase/tests/agent_rate_request_email_templates.sql`.
+- Validaciones: migración y prueba SQL ejecutadas en la base local en una
+  transacción con rollback (semilla por empresa, idempotencia, lectura de
+  Pricing, edición solo Admin y aislamiento entre empresas); 11 pruebas
+  específicas; suite general 785/785; TypeScript; ESLint de los archivos
+  nuevos sin hallazgos (los 2 de `settings/email-templates` ya existían en
+  HEAD); lint:ci sin regresiones (207 preexistentes); estándar financiero
+  aprobado; build de producción aprobado.
+- Pendientes: aplicar la migración en Supabase (sin ella el código usa el
+  respaldo, pero Admin no puede editar las plantillas); comprobar modal,
+  selección de agentes, mailto en Outlook/Gmail y teclado a 1280/768 px; UAT
+  con sesión Admin/Pricing. No envía correos ni registra entregas.
+- Commit: pendiente. Sin publicación.
+
 ### 07/12/2026 - FLOW-084 - Reemplazo confirmado de DTHC manual en FCL
 
 - Estado: implementado localmente, pendiente de publicación y UAT autenticado.

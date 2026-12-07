@@ -8,8 +8,19 @@ export type EmailTemplate = {
   cuerpo: string
 }
 
+// Plantillas dirigidas a agentes (solicitud de tarifas desde Pricing). No se
+// ofrecen en los correos al cliente ni en Acciones Rápidas.
+export const AGENT_EMAIL_TEMPLATE_KEYS = {
+  es: 'solicitud_tarifas_agente_es',
+  en: 'solicitud_tarifas_agente_en',
+} as const
+
+export const isAgentEmailTemplate = (templateKey: string) =>
+  (Object.values(AGENT_EMAIL_TEMPLATE_KEYS) as string[]).includes(templateKey)
+
 // Respaldo si la plantilla no existe o está inactiva en la base: mismo
-// contenido que la semilla de la migración 20260706200000_email_templates.
+// contenido que la semilla de la migración 20260706200000_email_templates
+// y, para las de agentes, 20261207130000_agent_rate_request_email_templates.
 export const DEFAULT_EMAIL_TEMPLATES: Record<string, EmailTemplate> = {
   cotizacion_cliente: {
     template_key: 'cotizacion_cliente',
@@ -61,6 +72,90 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<string, EmailTemplate> = {
       '{{cierre}}',
     ].join('\n'),
   },
+  [AGENT_EMAIL_TEMPLATE_KEYS.es]: {
+    template_key: AGENT_EMAIL_TEMPLATE_KEYS.es,
+    nombre: 'Solicitud de tarifas a agentes (español)',
+    descripcion:
+      'Correo que Pricing envía a los agentes para pedir tarifas LCL/FCL. Se genera desde el comparativo de Pricing; el alcance y las direcciones dependen del Incoterm y de la operación.',
+    asunto: 'Solicitud de tarifas {{modalidad}} | {{origen}} → {{destino}} | Ref. {{referencia}}',
+    cuerpo: [
+      'Estimado agente,',
+      '',
+      'Por favor compartir sus mejores tarifas para el siguiente embarque:',
+      '',
+      'Referencia: {{referencia}}',
+      'Modalidad: {{modalidad}}',
+      'Operación: {{operacion}}',
+      'Incoterm: {{incoterm}}',
+      'Origen: {{origen}}',
+      'Puerto de carga (POL): {{puerto_origen}}',
+      'Destino: {{destino}}',
+      'Puerto de descarga (POD): {{puerto_destino}}',
+      'Dirección de recolección: {{direccion_recoleccion}}',
+      'Dirección de entrega: {{direccion_entrega}}',
+      'Naviera preferida: {{naviera_preferida}}',
+      '',
+      'DETALLE DE LA CARGA',
+      'Mercancía: {{mercancia}}',
+      '{{detalle_carga}}',
+      'Peso bruto total: {{peso_total}}',
+      'Volumen total: {{volumen_total}}',
+      'Detalle de empaque: {{detalle_empaque}}',
+      'Carga peligrosa (IMO/UN): {{carga_peligrosa}}',
+      'Apilable: {{apilable}}',
+      'Fecha de carga lista: {{fecha_carga_lista}}',
+      '',
+      'ALCANCE A COTIZAR',
+      '{{alcance}}',
+      '',
+      'Favor indicar moneda y base de cobro, naviera, ruta y transbordo, tiempo de tránsito, próximo ETD, vigencia de la tarifa, días libres en destino, exclusiones y condiciones. Detallar por separado cualquier cargo adicional.',
+      '',
+      'Saludos cordiales,',
+      '{{firma}}',
+    ].join('\n'),
+  },
+  [AGENT_EMAIL_TEMPLATE_KEYS.en]: {
+    template_key: AGENT_EMAIL_TEMPLATE_KEYS.en,
+    nombre: 'Solicitud de tarifas a agentes (inglés)',
+    descripcion:
+      'Versión en inglés de la solicitud de tarifas LCL/FCL a agentes. Se genera desde el comparativo de Pricing; el alcance y las direcciones dependen del Incoterm y de la operación.',
+    asunto: 'Rate request {{modalidad}} | {{origen}} → {{destino}} | Ref. {{referencia}}',
+    cuerpo: [
+      'Dear partner,',
+      '',
+      'Please share your best rates for the following shipment:',
+      '',
+      'Reference: {{referencia}}',
+      'Mode: {{modalidad}}',
+      'Operation: {{operacion}}',
+      'Incoterm: {{incoterm}}',
+      'Origin: {{origen}}',
+      'Port of loading (POL): {{puerto_origen}}',
+      'Destination: {{destino}}',
+      'Port of discharge (POD): {{puerto_destino}}',
+      'Pickup address: {{direccion_recoleccion}}',
+      'Delivery address: {{direccion_entrega}}',
+      'Preferred carrier: {{naviera_preferida}}',
+      '',
+      'CARGO DETAILS',
+      'Commodity: {{mercancia}}',
+      '{{detalle_carga}}',
+      'Total gross weight: {{peso_total}}',
+      'Total volume: {{volumen_total}}',
+      'Packing details: {{detalle_empaque}}',
+      'Dangerous goods (IMO/UN): {{carga_peligrosa}}',
+      'Stackable: {{apilable}}',
+      'Cargo ready date: {{fecha_carga_lista}}',
+      '',
+      'SCOPE TO QUOTE',
+      '{{alcance}}',
+      '',
+      'Please indicate currency and rate basis, carrier, routing and transshipment, transit time, next ETD, rate validity, free days at destination, exclusions and conditions. Please itemize any additional charges separately.',
+      '',
+      'Best regards,',
+      '{{firma}}',
+    ].join('\n'),
+  },
 }
 
 // Variables disponibles por plantilla, para mostrarlas en el editor.
@@ -100,6 +195,32 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<
     { name: 'cierre', description: 'Texto de cierre (Config. Empresa > Plantilla de correo)' },
   ],
 }
+
+const AGENT_RATE_REQUEST_VARIABLES = [
+  { name: 'referencia', description: 'Número de la cotización' },
+  { name: 'modalidad', description: 'LCL o FCL' },
+  { name: 'operacion', description: 'Importación / Exportación' },
+  { name: 'incoterm', description: 'Incoterm de la cotización' },
+  { name: 'origen', description: 'Ciudad/país de origen' },
+  { name: 'puerto_origen', description: 'Puerto de carga (POL)' },
+  { name: 'destino', description: 'Ciudad/país de destino' },
+  { name: 'puerto_destino', description: 'Puerto de descarga (POD)' },
+  { name: 'direccion_recoleccion', description: 'Solo en importaciones EXW/FCA; vacío en los demás casos' },
+  { name: 'direccion_entrega', description: 'Solo en exportaciones DAP/DDP; vacío en los demás casos' },
+  { name: 'naviera_preferida', description: 'Naviera preferida (vacío si no hay)' },
+  { name: 'mercancia', description: 'Commodity' },
+  { name: 'detalle_carga', description: 'Contenedores (FCL) o bultos con medidas, peso y volumen (LCL)' },
+  { name: 'peso_total', description: 'Peso bruto total en kg' },
+  { name: 'volumen_total', description: 'Volumen total en m³ (solo LCL)' },
+  { name: 'detalle_empaque', description: 'Detalle de empaque (vacío si no hay)' },
+  { name: 'carga_peligrosa', description: 'Siempre "Por confirmar": el ERP no registra IMO/UN' },
+  { name: 'apilable', description: 'Siempre "Por confirmar" en LCL; vacío en FCL' },
+  { name: 'fecha_carga_lista', description: 'Siempre "Por confirmar": el ERP no registra la fecha' },
+  { name: 'alcance', description: 'Lista de servicios a cotizar según Incoterm y operación' },
+  { name: 'firma', description: 'Nombre del usuario y nombre comercial de la empresa' },
+]
+EMAIL_TEMPLATE_VARIABLES[AGENT_EMAIL_TEMPLATE_KEYS.es] = AGENT_RATE_REQUEST_VARIABLES
+EMAIL_TEMPLATE_VARIABLES[AGENT_EMAIL_TEMPLATE_KEYS.en] = AGENT_RATE_REQUEST_VARIABLES
 
 export function getTemplateVariables(templateKey: string) {
   return (
@@ -164,9 +285,10 @@ export async function fetchEmailTemplate(
   return (data as EmailTemplate | null) || DEFAULT_EMAIL_TEMPLATES[templateKey]
 }
 
-// Carga todas las plantillas activas para el selector del modal de correo.
-// Completa con los respaldos locales las semillas que falten en la base y
-// deja 'cotizacion_cliente' de primera.
+// Carga las plantillas activas dirigidas al cliente para el selector del
+// modal de correo (las de agentes se excluyen). Completa con los respaldos
+// locales las semillas que falten en la base y deja 'cotizacion_cliente' de
+// primera.
 export async function fetchActiveEmailTemplates(
   supabase: SupabaseClient
 ): Promise<EmailTemplate[]> {
@@ -176,10 +298,13 @@ export async function fetchActiveEmailTemplates(
     .eq('is_active', true)
     .order('nombre', { ascending: true })
 
-  const rows = (data || []) as EmailTemplate[]
+  const rows = ((data || []) as EmailTemplate[]).filter(
+    (row) => !isAgentEmailTemplate(row.template_key)
+  )
   const presentKeys = new Set(rows.map((row) => row.template_key))
 
   for (const fallback of Object.values(DEFAULT_EMAIL_TEMPLATES)) {
+    if (isAgentEmailTemplate(fallback.template_key)) continue
     if (!presentKeys.has(fallback.template_key)) rows.push(fallback)
   }
 
