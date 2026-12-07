@@ -48,6 +48,7 @@ import { DuplicateCargoNotice, type DuplicateCargoNoticeData } from '@/src/compo
 import { QuotationActionBar } from '@/src/components/quotations/QuotationActionBar'
 import { focusQuotationField, QuotationValidationSummary } from '@/src/components/quotations/QuotationValidationSummary'
 import { QuotationCargoSection } from '@/src/components/quotations/QuotationCargoSection'
+import { cargoConditionsFromRecord, cargoConditionsPayload, emptyCargoConditions } from '@/src/lib/cargo-conditions'
 import { QuotationClientProductSection } from '@/src/components/quotations/QuotationClientProductSection'
 import NewClientDialog, { type ClientDraft, type CreatedClient } from '@/src/components/clientes/NewClientDialog'
 import { QuotationConditionsSection } from '@/src/components/quotations/QuotationConditionsSection'
@@ -378,6 +379,7 @@ export default function NewQuotationPage() {
         observaciones: sourceQuote.observaciones || '',
         pricing_notes: sourceQuote.pricing_notes || '',
         client_notes: sourceQuote.client_notes || '',
+        ...cargoConditionsFromRecord(sourceQuote, { includeReadyDate: false }),
       })
 
       const sourceQuoteTypeValue = sourceQuote.quote_type || ''
@@ -427,6 +429,7 @@ export default function NewQuotationPage() {
           weightUnit: 'lbs',
           volumeMode: hasDimensions ? 'dimensions' : 'manual',
           manualCbm: hasDimensions ? '' : toFormString(cbm),
+          stackable: typeof line.stackable === 'boolean' ? line.stackable : null,
         } satisfies CargoDimensionLine
       })
 
@@ -848,6 +851,7 @@ export default function NewQuotationPage() {
         pricing_notes: formData.pricing_notes || null,
         observaciones: formData.observaciones || null,
         client_notes: submitIsMiamiFlow ? formData.client_notes || null : null,
+        ...cargoConditionsPayload(submitIsMiamiFlow ? emptyCargoConditions() : formData),
         duplicated_from: duplicateSource?.id || null,
         status: initialStatus,
       }
@@ -878,6 +882,7 @@ export default function NewQuotationPage() {
           weight_lbs: getLineUnitWeightLbs(line),
           ft3: calculateLineFt3(line),
           cbm: calculateLineCbm(line),
+          stackable: submitIsMiamiFlow ? null : line.stackable ?? null,
         }))
 
       const autoItems = automaticPricing.items

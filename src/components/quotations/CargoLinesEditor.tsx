@@ -18,6 +18,7 @@ import {
   getLineTotalWeightLbs,
   hasLineVolume,
 } from '@/src/lib/quotation-cargo'
+import { fromTriState, toTriState, type TriState } from '@/src/lib/cargo-conditions'
 
 const formatNumber = (value: number, decimals = 2) =>
   Number(value || 0).toLocaleString('en-US', {
@@ -41,6 +42,7 @@ export function CargoLinesEditor({
   issuesByLine = {},
   airWeights = null,
   removalNote,
+  showStackable = false,
 }: {
   lines: CargoDimensionLine[]
   setLines: Dispatch<SetStateAction<CargoDimensionLine[]>>
@@ -48,6 +50,8 @@ export function CargoLinesEditor({
   airWeights?: AirWeights | null
   /** Texto añadido a la confirmación de borrado (p. ej. cuándo se aplica). */
   removalNote?: string
+  /** Muestra "Apilable" por línea (carga suelta que cotiza Pricing con agentes). */
+  showStackable?: boolean
 }) {
   const [pendingRemoval, setPendingRemoval] = useState<CargoDimensionLine | null>(null)
 
@@ -278,6 +282,22 @@ export function CargoLinesEditor({
                           />
                         </div>
                       ))}
+                    </div>
+                  )}
+
+                  {showStackable && (
+                    <div className="flex max-w-56 flex-col gap-1">
+                      <label htmlFor={`cargo-line-${line.id}-stackable`} className={lineLabelClass}>Apilable</label>
+                      <select
+                        id={`cargo-line-${line.id}-stackable`}
+                        value={toTriState(line.stackable)}
+                        onChange={(e) => updateLine(line.id, { stackable: fromTriState(e.target.value as TriState) })}
+                        className={`${lineFieldClass} text-sm`}
+                      >
+                        <option value="">Por confirmar</option>
+                        <option value="yes">Sí</option>
+                        <option value="no">No apilable</option>
+                      </select>
                     </div>
                   )}
 

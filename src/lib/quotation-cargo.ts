@@ -10,6 +10,8 @@ export type CargoDimensionLine = {
   weightUnit?: 'lbs' | 'kg'
   volumeMode?: 'dimensions' | 'manual'
   manualCbm?: string | number
+  /** null = por confirmar. Solo se captura en carga suelta que cotiza Pricing. */
+  stackable?: boolean | null
 }
 
 export const createEmptyCargoLine = (): CargoDimensionLine => ({
@@ -24,6 +26,7 @@ export const createEmptyCargoLine = (): CargoDimensionLine => ({
   weightUnit: 'lbs',
   volumeMode: 'dimensions',
   manualCbm: '',
+  stackable: null,
 })
 
 export const getCbmPerUnit = (line: CargoDimensionLine) => {

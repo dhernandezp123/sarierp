@@ -16088,6 +16088,52 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Commit: f7dd5c7 y 356ff3a (tras rebase), b64c596 (preparación) y el registro
   de esta aplicación.
 
+### 07/12/2026 - FLOW-086 - Condiciones de carga: fecha lista, IMO/UN y apilable
+
+- Estado: implementado localmente; pendiente de aplicar la migración en
+  Production, revisión visual y UAT autenticado.
+- Ventas registra en la cotización (crear y editar, productos que cotiza
+  Pricing) la fecha de carga lista, si la carga es peligrosa (Sí / No / Por
+  confirmar) con número(s) UN, clase IMO y grupo de embalaje, y si cada línea
+  de carga suelta es apilable. Vacío sigue significando "Por confirmar".
+- Reglas: al enviar a Pricing es obligatorio responder carga peligrosa y, si es
+  Sí, número UN y clase IMO; el grupo de embalaje, la fecha y "apilable" son
+  opcionales. Un número UN mal escrito bloquea incluso el borrador. Al duplicar
+  se copian IMO y apilable, no la fecha. Pricing no edita estos datos.
+- Consumo: la solicitud de tarifas a agentes (FLOW-085) usa los datos reales
+  (fecha DD/MM/YYYY, "Sí: UN…, clase…", "No apilable" por línea y aviso IMO en
+  el alcance); el detalle de la cotización los muestra; el comparativo avisa
+  de carga peligrosa y de los cargos IMO del catálogo. No van en el PDF.
+- SQL: `20261207140000_quotation_cargo_conditions.sql` agrega columnas nulas
+  con validación de formato (UN, clase, grupo, detalles solo si es peligrosa)
+  y parchea las funciones canónicas de creación, reemplazo de líneas y edición
+  con guardas que fallan si su texto cambió. Prueba:
+  `supabase/tests/quotation_cargo_conditions.sql`.
+- Archivos: `src/lib/cargo-conditions.ts`,
+  `src/components/quotations/CargoConditionsFields.tsx`, `CargoLinesEditor`,
+  `QuotationCargoSection`, `quotation-form.ts`, `quotation-cargo.ts`,
+  `quotation-edit.ts`, `agent-rate-request.ts`, `email-templates.ts`,
+  páginas nueva/edición/detalle de cotización y comparativo de Pricing.
+- Validaciones: stack local aislado `sarierp_arr85` (puertos 5932x) con
+  `db reset` de las 203 migraciones desde cero; pruebas SQL nuevas y
+  existentes de creación/edición (`quotation_cargo_conditions`,
+  `agent_rate_request_email_templates`, `miami_quotation_rate_destination`,
+  `customs_only_service`, `whatsapp_quote_conversion`,
+  `aud05_quotation_transitions`, `aud01_pricing_write_permissions`)
+  aprobadas. `integral_ux_flow_fixes` falla en su bloque CAI por deuda previa
+  (la prueba es de 14/10 y la exigencia de códigos SAR llegó el 28/10); sin
+  ese bloque pasa completa, incluidas sus ediciones de cotización. Node:
+  793/793 (tres pruebas existentes ajustadas al nuevo requisito de carga
+  peligrosa); TypeScript; ESLint de archivos nuevos y modificados sin
+  hallazgos; lint:ci sin regresiones (207 preexistentes); estándar financiero
+  aprobado; build de producción aprobado.
+- Pendientes: aplicar FLOW-085 y FLOW-086 en Supabase Production antes del
+  frontend (sin la migración, crear ignora los datos nuevos y editar una
+  cotización falla porque `save_quotation_edit` rechaza claves fuera de su
+  lista permitida); revisión visual de formularios y modal a 1280/768 px;
+  UAT con Ventas y Pricing; segunda fase: adjuntar hoja de seguridad (MSDS).
+- Commit: pendiente. Sin publicación.
+
 ### 07/12/2026 - FLOW-085 - Solicitud bilingüe de tarifas a agentes
 
 - Estado: implementado localmente; pendiente de aplicar la migración, revisión
@@ -16128,7 +16174,7 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   respaldo, pero Admin no puede editar las plantillas); comprobar modal,
   selección de agentes, mailto en Outlook/Gmail y teclado a 1280/768 px; UAT
   con sesión Admin/Pricing. No envía correos ni registra entregas.
-- Commit: pendiente. Sin publicación.
+- Commit: ad5e819 (rama `feat/agent-rate-request`). Sin publicación.
 
 ### 07/12/2026 - FLOW-084 - Reemplazo confirmado de DTHC manual en FCL
 

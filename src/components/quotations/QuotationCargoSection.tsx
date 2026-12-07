@@ -18,6 +18,7 @@ import {
   type QuotationFormData,
 } from '@/src/lib/quotation-form'
 import { getCargoStructure } from '@/src/lib/quotation-products'
+import { CargoConditionsFields } from '@/src/components/quotations/CargoConditionsFields'
 
 /**
  * Carga según la modalidad: FCL/FTL usan contenedores (quotation_containers) y
@@ -67,6 +68,7 @@ export function QuotationCargoSection({
             setLines={setCargoLines}
             issuesByLine={cargoLineIssues}
             airWeights={airWeights}
+            showStackable
           />
         )}
 
@@ -120,6 +122,13 @@ export function QuotationCargoSection({
             className={`${fieldClass} ${reqClass('commodity')}`}
           />
         </FormField>
+
+        <CargoConditionsFields
+          value={formData}
+          onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+          issueClass={reqClass}
+          sendsToPricing
+        />
 
         <FormField label="Detalles del empaque / observaciones de carga" className="sm:col-span-2 lg:col-span-3">
           <textarea

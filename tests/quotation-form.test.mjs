@@ -31,9 +31,9 @@ test('sin producto solo se piden los datos del primer bloque', () => {
 
 test('FCL a Pricing reúne Incoterm, contenedores y mercancía en un solo envío', () => {
   const issues = collectQuotationSubmitIssues(input({ service_product: 'other_origin_fcl', tipo_transporte: 'Marítima', quote_type: 'FCL' }))
-  assert.deepEqual(fields(issues), ['incoterm', 'containers', 'commodity'])
+  assert.deepEqual(fields(issues), ['incoterm', 'containers', 'commodity', 'dangerous_goods'])
   assert.deepEqual(fields(collectQuotationSubmitIssues(input(
-    { service_product: 'other_origin_fcl', tipo_transporte: 'Marítima', quote_type: 'FCL', incoterm: 'FOB', commodity: 'Repuestos' },
+    { service_product: 'other_origin_fcl', tipo_transporte: 'Marítima', quote_type: 'FCL', incoterm: 'FOB', commodity: 'Repuestos', dangerous_goods: 'no' },
     { containerCount: 1 }
   ))), [])
 })
@@ -47,10 +47,23 @@ test('borrador no exige Incoterm, modalidad ni mercancía y valida la fecha loca
 test('carga suelta enfoca la primera línea incompleta', () => {
   const line = createEmptyCargoLine()
   const issues = collectQuotationSubmitIssues(input(
-    { service_product: 'other_origin_lcl', tipo_transporte: 'Marítima', quote_type: 'LCL', incoterm: 'FOB', commodity: 'Repuestos' },
+    { service_product: 'other_origin_lcl', tipo_transporte: 'Marítima', quote_type: 'LCL', incoterm: 'FOB', commodity: 'Repuestos', dangerous_goods: 'no' },
     { cargoLines: [line] }
   ))
   assert.deepEqual(fields(issues), [`cargo-line-${line.id}`])
+})
+
+test('enviar a Pricing exige responder carga peligrosa; el borrador no', () => {
+  const lcl = { service_product: 'other_origin_lcl', tipo_transporte: 'Marítima', quote_type: 'LCL', incoterm: 'FOB', commodity: 'Repuestos' }
+  const line = { ...createEmptyCargoLine(), quantity: '1', length: '1', width: '1', height: '1', weight: '10' }
+  assert.deepEqual(fields(collectQuotationSubmitIssues(input(lcl, { cargoLines: [line] }))), ['dangerous_goods'])
+  assert.deepEqual(fields(collectQuotationSubmitIssues(input({ ...lcl, dangerous_goods: 'yes' }, { cargoLines: [line] }))), ['dg_un_numbers', 'dg_imo_class'])
+  assert.deepEqual(fields(collectQuotationSubmitIssues(input({ ...lcl, dangerous_goods: 'yes', dg_un_numbers: 'un 1866', dg_imo_class: '3' }, { cargoLines: [line] }))), [])
+  assert.deepEqual(fields(collectQuotationSubmitIssues(input(lcl, { status: 'Borrador', cargoLines: [line] }))), [])
+  // Un número UN mal escrito bloquea incluso el borrador: la base lo rechazaría.
+  assert.deepEqual(fields(collectQuotationSubmitIssues(input({ ...lcl, dangerous_goods: 'yes', dg_un_numbers: '18' }, { status: 'Borrador', cargoLines: [line] }))), ['dg_un_numbers'])
+  // Miami no captura estas condiciones.
+  assert.ok(!fields(collectQuotationSubmitIssues(input({ service_product: 'miami_lcl' }, { isMiamiFlow: true }))).includes('dangerous_goods'))
 })
 
 test('Miami y Aduanas usan sus propias validaciones y no las de Pricing', () => {

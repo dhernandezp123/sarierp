@@ -74,6 +74,7 @@ import { AgentContainerRateBreakdown } from '@/src/components/pricing/AgentConta
 import { AgentQuoteNotes } from '@/src/components/pricing/AgentQuoteNotes'
 import { AgentRateRequest } from '@/src/components/pricing/AgentRateRequest'
 import { canRequestAgentRates } from '@/src/lib/agent-rate-request'
+import { describeDangerousGoods } from '@/src/lib/cargo-conditions'
 import {
   getClientVisibleQuotationOptions,
   requiresNewCommercialOptionSelection,
@@ -4114,6 +4115,16 @@ const profitabilityColor =
                     className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200"
                   >
                     {'Cargando tarifas, cargos y opciones de esta cotizaci\u00f3n...'}
+                  </div>
+                )}
+
+                {selectedQuote.dangerous_goods === true && !isMiamiFlow && (
+                  <div role="note" className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+                    <p>
+                      <span className="font-semibold">Carga peligrosa: {describeDangerousGoods(selectedQuote)}.</span>{' '}
+                      Confirma con el agente que la naviera acepta la carga y agrega los cargos IMO que apliquen (Hazmat IMO Charge Line, Declaración IMO, Certificado IMO).
+                    </p>
                   </div>
                 )}
 

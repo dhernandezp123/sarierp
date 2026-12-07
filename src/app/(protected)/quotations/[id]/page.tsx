@@ -66,6 +66,8 @@ import {
 } from '@/src/lib/tax'
 import { DEFAULT_INSURANCE_COST_RATE_PERCENT } from '@/src/lib/insurance-calculator'
 import { formatDate, formatDateTime } from '@/src/lib/format'
+import { describeDangerousGoods, describeTriState } from '@/src/lib/cargo-conditions'
+import { usesOwnPricing } from '@/src/lib/quotation-products'
 import {
   getClientVisibleQuotationOptions,
   type QuotationCommercialOption,
@@ -208,6 +210,7 @@ type CargoLine = {
   weight_lbs: number | null
   ft3: number | null
   cbm: number | null
+  stackable?: boolean | null
 }
 
 const formatDisplayDate = (date?: string | null) => {
@@ -2537,6 +2540,24 @@ const combinedTimeline: CommercialTimelineEvent[] = [
                     {quotation.commodity || 'N/A'}
                   </p>
                 </div>
+
+                {!usesOwnPricing(quotation.service_product) && (
+                  <>
+                    <div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Fecha de carga lista</p>
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        {formatDate(quotation.cargo_ready_date, 'Por confirmar')}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Carga peligrosa (IMO)</p>
+                      <p className={`font-semibold ${quotation.dangerous_goods ? 'text-amber-700 dark:text-amber-300' : 'text-slate-900 dark:text-white'}`}>
+                        {describeDangerousGoods(quotation)}
+                      </p>
+                    </div>
+                  </>
+                )}
               </>}
               </CardContent>
             </Card>
@@ -2558,6 +2579,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
                         <th>Total lbs</th>
                         <th>FT3</th>
                         <th>CBM</th>
+                        {!usesOwnPricing(quotation.service_product) && <th>Apilable</th>}
                       </tr>
                     </thead>
 
@@ -2582,6 +2604,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
                             <td>{formatNumber(lineTotalLbs, 2)}</td>
                             <td>{formatNumber(Number(line.ft3 || 0), 2)}</td>
                             <td>{formatNumber(Number(line.cbm || 0), 3)}</td>
+                            {!usesOwnPricing(quotation.service_product) && <td>{describeTriState(line.stackable, 'No apilable')}</td>}
                           </tr>
                         )
                       })}

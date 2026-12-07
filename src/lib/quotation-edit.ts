@@ -42,6 +42,7 @@ export function getCargoSignature(
       line.weightUnit || 'lbs',
       line.volumeMode || 'dimensions',
       String(line.manualCbm ?? ''),
+      line.stackable ?? null,
     ]),
   })
 }

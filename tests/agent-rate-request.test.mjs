@@ -82,6 +82,27 @@ test('los vacíos guardados como 0 quedan por confirmar y los datos que el ERP n
   assert.throws(() => build({ quote_type: 'FTL' }, [], []), /LCL o FCL/)
 })
 
+test('usa las condiciones registradas: fecha DD/MM/YYYY, carga peligrosa y apilable por línea', () => {
+  const lcl = { ...fcl, quote_type: 'LCL', cargo_ready_date: '2026-12-20', dangerous_goods: true, dg_un_numbers: 'UN1866', dg_imo_class: '3', dg_packing_group: 'III' }
+  const cargo = [
+    { quantity: 2, package_type: 'Pallet', length: 1, width: 1, height: 1, dimension_unit: 'm', weight_lbs: 0, cbm: 2, stackable: false },
+    { quantity: 1, package_type: 'Caja', length: 0, width: 0, height: 0, dimension_unit: 'm', weight_lbs: 0, cbm: 0.5, stackable: null },
+  ]
+  const es = build(lcl, [], cargo).body
+  assert.match(es, /Fecha de carga lista: 20\/12\/2026/)
+  assert.match(es, /Carga peligrosa \(IMO\/UN\): Sí: UN1866, clase 3, grupo de embalaje III/)
+  assert.match(es, /- 2 x Pallet · 1 x 1 x 1 m · 2\.00 m³ · No apilable/)
+  assert.match(es, /Apilable: No: línea\(s\) 1; \[Por confirmar\]: línea\(s\) 2/)
+  assert.match(es, /- Carga peligrosa: confirmar aceptación de la naviera y recargos IMO\/DG/)
+  const en = build({ ...lcl, dangerous_goods: false }, [], cargo.map(line => ({ ...line, stackable: true })), 'en').body
+  assert.match(en, /Dangerous goods \(IMO\/UN\): No/)
+  assert.match(en, /Stackable: Yes/)
+  assert.doesNotMatch(en, /IMO\/DG surcharges|Non-stackable/)
+  assert.match(build({ ...lcl, dangerous_goods: true, dg_un_numbers: null, dg_imo_class: null, dg_packing_group: null }, [], cargo, 'en').body,
+    /Dangerous goods \(IMO\/UN\): Yes: \[To be confirmed\], class \[To be confirmed\]\n/)
+  assert.match(build({ ...lcl }, [], cargo.map(line => ({ ...line, stackable: undefined }))).body, /Apilable: \[Por confirmar\]/)
+})
+
 test('firma con usuario y empresa; sin datos la línea desaparece', () => {
   assert.match(build(fcl, containers, [], 'es', { userName: 'Ana Pérez', companyName: 'Sari Express' }).body, /Saludos cordiales,\nAna Pérez\nSari Express$/)
   assert.match(build(fcl, containers, [], 'en').body, /Best regards,$/)

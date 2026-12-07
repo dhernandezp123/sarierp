@@ -10,6 +10,13 @@ import {
   getLineTotalWeightLbs, getLineTotalWeightKg, normalizeLegacyBlankInchLine,
 } from '@/src/lib/quotation-cargo'
 import { QuotationValidationSummary, focusQuotationField } from '@/src/components/quotations/QuotationValidationSummary'
+import { CargoConditionsFields } from '@/src/components/quotations/CargoConditionsFields'
+import {
+  cargoConditionsFromRecord,
+  cargoConditionsPayload,
+  collectCargoConditionIssues,
+  emptyCargoConditions,
+} from '@/src/lib/cargo-conditions'
 import type { ContainerLine, FormIssue } from '@/src/lib/quotation-form'
 import { getCargoSignature, getEditCargoTotals, getEditProductSelection, getProductRuleMismatch, planQuotationEditCargo } from '@/src/lib/quotation-edit'
 import { CargoLinesEditor } from '@/src/components/quotations/CargoLinesEditor'
@@ -160,6 +167,7 @@ export default function EditQuotationPage() {
     volumen_cbm: '',
     cantidad_bultos: '',
     commodity: '',
+    ...emptyCargoConditions(),
 
     requires_insurance: false,
     commercial_value: '',
@@ -295,6 +303,7 @@ export default function EditQuotationPage() {
       volumen_cbm: data.volumen_cbm && Number(data.volumen_cbm) !== 0 ? data.volumen_cbm.toString() : '',
       cantidad_bultos: data.cantidad_bultos && Number(data.cantidad_bultos) !== 0 ? data.cantidad_bultos.toString() : '',
       commodity: data.commodity || '',
+      ...cargoConditionsFromRecord(data),
 
       requires_insurance: data.requires_insurance || false,
       commercial_value: data.commercial_value?.toString() || '',
@@ -379,6 +388,7 @@ export default function EditQuotationPage() {
         weightUnit: 'lbs',
         volumeMode,
         manualCbm: volumeMode === 'manual' ? String(line.cbm || '') : '',
+        stackable: typeof line.stackable === 'boolean' ? line.stackable : null,
       }
     }).map(normalizeLegacyBlankInchLine)
     setLoadedCargo(previous => ({ ...previous, cargo: lines }))
@@ -563,6 +573,9 @@ export default function EditQuotationPage() {
     } else if (!formData.commodity.trim()) {
       issues.push({field: 'commodity', message: 'Describe la mercancía o carga.'})
     }
+    if (!usesOwnPricing(formData.service_product)) {
+      issues.push(...collectCargoConditionIssues(formData, sendToPricing))
+    }
     const cargoPlan = planQuotationEditCargo({
       status: formData.status,
       sendToPricing,
@@ -671,6 +684,7 @@ export default function EditQuotationPage() {
         ...cargoTotals,
         gross_weight: Number(formData.gross_weight || 0),
         commodity: formData.commodity,
+        ...cargoConditionsPayload(saveIsMiamiFlow ? emptyCargoConditions() : formData),
 
         requires_insurance: formData.requires_insurance,
         commercial_value: Number(formData.commercial_value || 0),
@@ -709,6 +723,7 @@ export default function EditQuotationPage() {
             weight_lbs: getLineUnitWeightLbs(line),
             ft3: calculateLineFt3(line),
             cbm: calculateLineCbm(line),
+            stackable: saveIsMiamiFlow ? null : line.stackable ?? null,
           }))
         : []
 
@@ -1342,6 +1357,18 @@ export default function EditQuotationPage() {
                   issuesByLine={validation?.cargoPlan.issuesByLine}
                   airWeights={airWeights}
                   removalNote={removalNote}
+                  showStackable={!usesOwnPricing(formData.service_product)}
+                />
+              )}
+
+              {!usesOwnPricing(formData.service_product) && (
+                <CargoConditionsFields
+                  value={formData}
+                  onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+                  issueClass={(field) => validation?.issues.some((issue) => issue.field === field)
+                    ? 'border-red-400 dark:border-red-500 ring-1 ring-red-300 dark:ring-red-700'
+                    : ''}
+                  sendsToPricing={canAdvanceDraft}
                 />
               )}
 

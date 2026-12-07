@@ -2,6 +2,7 @@ import type { ChangeEvent } from 'react'
 import { type CargoDimensionLine, validateCargoLines } from '@/src/lib/quotation-cargo'
 import { type CustomsCharge, collectCustomsQuotationIssues } from '@/src/lib/customs-quotation'
 import { getCargoStructure, usesOwnPricing } from '@/src/lib/quotation-products'
+import { collectCargoConditionIssues, emptyCargoConditions } from '@/src/lib/cargo-conditions'
 
 export const createInitialQuotationForm = (validUntil: string) => ({
   cliente_id: '',
@@ -41,6 +42,7 @@ export const createInitialQuotationForm = (validUntil: string) => ({
   volumen_cbm: '',
   cantidad_bultos: '',
   commodity: '',
+  ...emptyCargoConditions(),
 
   // null uses the client's Miami default until a choice is made for this quote.
   requires_insurance: null as boolean | null,
@@ -192,6 +194,9 @@ export function collectQuotationSubmitIssues({
       add('containers', 'Agrega al menos un contenedor / unidad')
     }
     if (!formData.commodity) add('commodity', 'Ingresa la mercancía / commodity')
+  }
+  if (!usesOwnPricing(formData.service_product)) {
+    issues.push(...collectCargoConditionIssues(formData, sendsToPricing))
   }
 
   // Las líneas incompletas se descartarían del payload; se señalan en lugar de omitirlas.

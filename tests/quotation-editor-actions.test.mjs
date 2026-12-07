@@ -7,7 +7,7 @@ async function openDraft({ rejectSave = false, role = 'Ventas', customs = false 
   const quote = {
     id: 'quote', quotation_number: 'Q-1', status: 'Borrador', status_revision: 4,
     cliente_id: 'client', commodity: 'Repuestos', service_product: 'other_origin_fcl',
-    tipo_transporte: 'Marítima', quote_type: 'FCL',
+    tipo_transporte: 'Marítima', quote_type: 'FCL', dangerous_goods: false,
     ...(customs && { service_product: 'customs_only', tipo_transporte: 'Aduanas', quote_type: 'Aduanas',
       puerto_destino: 'Aduana de prueba', valid_until: '2099-12-31' }),
   }

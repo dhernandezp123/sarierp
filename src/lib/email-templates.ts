@@ -213,10 +213,10 @@ const AGENT_RATE_REQUEST_VARIABLES = [
   { name: 'peso_total', description: 'Peso bruto total en kg' },
   { name: 'volumen_total', description: 'Volumen total en m³ (solo LCL)' },
   { name: 'detalle_empaque', description: 'Detalle de empaque (vacío si no hay)' },
-  { name: 'carga_peligrosa', description: 'Siempre "Por confirmar": el ERP no registra IMO/UN' },
-  { name: 'apilable', description: 'Siempre "Por confirmar" en LCL; vacío en FCL' },
-  { name: 'fecha_carga_lista', description: 'Siempre "Por confirmar": el ERP no registra la fecha' },
-  { name: 'alcance', description: 'Lista de servicios a cotizar según Incoterm y operación' },
+  { name: 'carga_peligrosa', description: 'No / Sí con número UN, clase IMO y grupo de embalaje; "Por confirmar" si Ventas no lo indicó' },
+  { name: 'apilable', description: 'Resumen por línea en LCL ("Sí", "No: línea(s) 2"); vacío en FCL' },
+  { name: 'fecha_carga_lista', description: 'Fecha de carga lista (DD/MM/YYYY) o "Por confirmar"' },
+  { name: 'alcance', description: 'Lista de servicios a cotizar según Incoterm y operación (incluye aviso IMO si es carga peligrosa)' },
   { name: 'firma', description: 'Nombre del usuario y nombre comercial de la empresa' },
 ]
 EMAIL_TEMPLATE_VARIABLES[AGENT_EMAIL_TEMPLATE_KEYS.es] = AGENT_RATE_REQUEST_VARIABLES

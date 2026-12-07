@@ -1,5 +1,6 @@
 import { AGENT_EMAIL_TEMPLATE_KEYS, renderEmailTemplate, type EmailTemplate } from '@/src/lib/email-templates'
 import { usesOwnPricing } from '@/src/lib/quotation-products'
+import { formatDate } from '@/src/lib/format'
 
 export type RateRequestLanguage = 'es' | 'en'
 type Value = string | number | null | undefined
@@ -9,11 +10,12 @@ export type RateRequestQuotation = Partial<Record<
   'origen' | 'destino' | 'puerto_origen' | 'puerto_destino' | 'incoterm' |
   'pickup_address' | 'delivery_address' | 'commodity' | 'peso_kg' |
   'gross_weight' | 'volumen_cbm' | 'cantidad_bultos' | 'package_details' |
-  'preferred_carrier', Value>>
+  'preferred_carrier' | 'cargo_ready_date' | 'dg_un_numbers' | 'dg_imo_class' |
+  'dg_packing_group', Value>> & { dangerous_goods?: boolean | null }
 export type RateRequestContainer = { quantity: Value; container_type_name: Value }
 export type RateRequestCargo = {
   quantity: Value; package_type: Value; length: Value; width: Value; height: Value
-  dimension_unit: Value; weight_lbs: Value; cbm?: Value
+  dimension_unit: Value; weight_lbs: Value; cbm?: Value; stackable?: boolean | null
 }
 export type RateRequestSignature = { userName?: string | null; companyName?: string | null }
 
@@ -47,6 +49,11 @@ const TEXT = {
     packages: 'Bultos',
     each: 'c/u',
     unitTbc: 'unidad por confirmar',
+    yes: 'Sí',
+    no: 'No',
+    notStackable: 'No apilable',
+    lines: (n: string) => `línea(s) ${n}`,
+    dg: (un: string, cls: string, pg: string) => `Sí: ${un}, clase ${cls}${pg ? `, grupo de embalaje ${pg}` : ''}`,
     scope: {
       pickup: 'Recolección en la dirección del proveedor',
       pickupFca: 'Recolección o manejo desde el lugar de entrega FCA (indicar si aplica)',
@@ -63,6 +70,7 @@ const TEXT = {
       importClearance: 'Despacho de importación en destino',
       duties: 'Aranceles e impuestos de importación: indicar estimado por separado',
       generic: 'Gastos en origen y destino que apliquen (detallar por separado)',
+      dangerous: 'Carga peligrosa: confirmar aceptación de la naviera y recargos IMO/DG',
     },
   },
   en: {
@@ -73,6 +81,11 @@ const TEXT = {
     packages: 'Packages',
     each: 'each',
     unitTbc: 'unit to be confirmed',
+    yes: 'Yes',
+    no: 'No',
+    notStackable: 'Non-stackable',
+    lines: (n: string) => `line(s) ${n}`,
+    dg: (un: string, cls: string, pg: string) => `Yes: ${un}, class ${cls}${pg ? `, packing group ${pg}` : ''}`,
     scope: {
       pickup: "Pickup at the supplier's address",
       pickupFca: 'Pickup or handling from the FCA delivery place (indicate if applicable)',
@@ -89,6 +102,7 @@ const TEXT = {
       importClearance: 'Import customs clearance at destination',
       duties: 'Import duties and taxes: please provide an estimate separately',
       generic: 'Applicable origin and destination charges (itemized separately)',
+      dangerous: 'Dangerous goods: please confirm carrier acceptance and IMO/DG surcharges',
     },
   },
 } as const
@@ -98,7 +112,25 @@ const TEXT = {
  * (destino en importaciones, origen en exportaciones), así que solo se pide
  * lo que el Incoterm deja a cargo del cliente fuera de Honduras más el flete.
  */
-function scopeLines(direction: string, incoterm: string, language: RateRequestLanguage) {
+/** "Sí" si todas las líneas lo son; si no, qué líneas no son apilables o faltan por confirmar. */
+function stackableSummary(lines: RateRequestCargo[], language: RateRequestLanguage) {
+  const t = TEXT[language]
+  const numbersWhere = (value: boolean | null) => lines
+    .map((line, index) => ((line.stackable ?? null) === value ? String(index + 1) : null))
+    .filter(Boolean).join(', ')
+  const no = numbersWhere(false)
+  const unknown = numbersWhere(null)
+  const yes = numbersWhere(true)
+  if (!no && !yes) return t.missing
+  if (!no && !unknown) return t.yes
+  const parts: string[] = []
+  if (no) parts.push(`${t.no}: ${t.lines(no)}`)
+  else parts.push(`${t.yes}: ${t.lines(yes)}`)
+  if (unknown) parts.push(`${t.missing}: ${t.lines(unknown)}`)
+  return parts.join('; ')
+}
+
+function scopeLines(direction: string, incoterm: string, language: RateRequestLanguage): string[] {
   const s = TEXT[language].scope
   if (direction === 'import') {
     switch (incoterm) {
@@ -155,6 +187,7 @@ export function buildAgentRateRequestVars(
   let totalKg = positive(quote.peso_kg)
   let totalWeight = totalKg ? `${formatNumber(totalKg, 2)} kg` : ''
   let totalVolume = ''
+  let stackable = ''
 
   if (isFcl) {
     const rows = containers
@@ -176,6 +209,7 @@ export function buildAgentRateRequestVars(
         if (unitLbs) parts.push(`${formatNumber(unitLbs / LBS_PER_KG, 2, 2)} kg ${t.each}`)
         const cbm = positive(c.cbm)
         if (cbm) parts.push(`${formatNumber(cbm, 3, 2)} m³`)
+        if (c.stackable === false) parts.push(t.notStackable)
         return `- ${parts.join(' · ')}`
       }).join('\n')
     } else {
@@ -188,7 +222,11 @@ export function buildAgentRateRequestVars(
     }
     const cbm = positive(quote.volumen_cbm) ?? (lines.reduce((sum, c) => sum + (positive(c.cbm) || 0), 0) || null)
     totalVolume = cbm ? `${formatNumber(cbm, 3, 2)} m³` : t.missing
+    stackable = stackableSummary(lines, language)
   }
+
+  const scope = scopeLines(direction, incoterm, language)
+  if (quote.dangerous_goods === true) scope.push(t.scope.dangerous)
 
   return {
     referencia: orMissing(quote.quotation_number),
@@ -207,10 +245,12 @@ export function buildAgentRateRequestVars(
     peso_total: totalWeight || t.missing,
     volumen_total: totalVolume,
     detalle_empaque: text(quote.package_details),
-    carga_peligrosa: t.missing,
-    apilable: isFcl ? '' : t.missing,
-    fecha_carga_lista: t.missing,
-    alcance: scopeLines(direction, incoterm, language).map(line => `- ${line}`).join('\n'),
+    carga_peligrosa: quote.dangerous_goods === true
+      ? t.dg(text(quote.dg_un_numbers) || t.missing, text(quote.dg_imo_class) || t.missing, text(quote.dg_packing_group))
+      : quote.dangerous_goods === false ? t.no : t.missing,
+    apilable: stackable,
+    fecha_carga_lista: formatDate(text(quote.cargo_ready_date) || null, t.missing),
+    alcance: scope.map(line => `- ${line}`).join('\n'),
     firma: [text(signature.userName), text(signature.companyName)].filter(Boolean).join('\n'),
   }
 }
