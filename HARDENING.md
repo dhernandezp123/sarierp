@@ -16090,8 +16090,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 07/12/2026 - FLOW-086 - Condiciones de carga: fecha lista, IMO/UN y apilable
 
-- Estado: implementado localmente; pendiente de aplicar la migración en
-  Production, revisión visual y UAT autenticado.
+- Estado: publicado en Production el 07/12/2026 (SQL y frontend); pendiente
+  revisión visual y UAT autenticado.
 - Ventas registra en la cotización (crear y editar, productos que cotiza
   Pricing) la fecha de carga lista, si la carga es peligrosa (Sí / No / Por
   confirmar) con número(s) UN, clase IMO y grupo de embalaje, y si cada línea
@@ -16127,16 +16127,34 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   peligrosa); TypeScript; ESLint de archivos nuevos y modificados sin
   hallazgos; lint:ci sin regresiones (207 preexistentes); estándar financiero
   aprobado; build de producción aprobado.
-- Pendientes: aplicar FLOW-085 y FLOW-086 en Supabase Production antes del
-  frontend (sin la migración, crear ignora los datos nuevos y editar una
-  cotización falla porque `save_quotation_edit` rechaza claves fuera de su
-  lista permitida); revisión visual de formularios y modal a 1280/768 px;
-  UAT con Ventas y Pricing; segunda fase: adjuntar hoja de seguridad (MSDS).
-- Commit: pendiente. Sin publicación.
+- Publicación SQL (FLOW-085 y FLOW-086 juntas): respaldo cifrado previo
+  `sarierp-backups` run 47888854459 (success). Paquete
+  `scripts/prepare-agent-rate-conditions-release.mjs` (una transacción con
+  guardas de ambiente, tenant Sari y última versión `20261207120000`; huellas
+  de cotizaciones, líneas de carga y plantillas existentes; verificación de
+  seguridad y permisos de las funciones parcheadas). Ensayo en `sarierp_arr85`
+  con el estado de Production: aprobado y revertido; el paquete con guardas
+  abortó fuera de Production como se esperaba. Aplicado con
+  `npx supabase db query --linked`. Postflight en Production: versiones
+  `20261207130000` y `20261207140000` registradas, 6 columnas nuevas, 4
+  restricciones IMO, 2 plantillas de agente para la única empresa, funciones
+  de creación/reemplazo/edición parcheadas y las internas sin EXECUTE para
+  `authenticated`.
+- Publicación frontend: fast-forward de `main` a `8d3d883`; Vercel deployment
+  8356894450, entorno Production, success. Quality 47889200202: application y
+  database aprobados. Environment parity 47889200035 falló como en releases
+  anteriores; sus 9 diferencias nuevas son exactamente los archivos de este
+  release (Trial no se sincroniza). Smoke sin sesión en sari.forwarders.app:
+  `/login` y `/portal/register` 200; `/dashboard` y `/pricing-comparison` 307
+  hacia login.
+- Pendientes: revisión visual de formularios y modal a 1280/768 px; UAT con
+  Ventas y Pricing; segunda fase: adjuntar hoja de seguridad (MSDS).
+- Commit: 283eec0 (funcional), 8d3d883 (paquete SQL).
 
 ### 07/12/2026 - FLOW-085 - Solicitud bilingüe de tarifas a agentes
 
-- Estado: implementado localmente; pendiente de aplicar la migración, revisión
+- Estado: publicado en Production el 07/12/2026 junto con FLOW-086 (ver su
+  entrada para respaldo, paquete, postflight y despliegue); pendiente revisión
   visual y UAT autenticado.
 - En el comparativo, Admin/Pricing genera una solicitud LCL/FCL en español o
   inglés, la edita, elige agentes y la abre en su correo (un agente en Para;
@@ -16170,11 +16188,10 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   nuevos sin hallazgos (los 2 de `settings/email-templates` ya existían en
   HEAD); lint:ci sin regresiones (207 preexistentes); estándar financiero
   aprobado; build de producción aprobado.
-- Pendientes: aplicar la migración en Supabase (sin ella el código usa el
-  respaldo, pero Admin no puede editar las plantillas); comprobar modal,
-  selección de agentes, mailto en Outlook/Gmail y teclado a 1280/768 px; UAT
-  con sesión Admin/Pricing. No envía correos ni registra entregas.
-- Commit: ad5e819 (rama `feat/agent-rate-request`). Sin publicación.
+- Pendientes: comprobar modal, selección de agentes, mailto en Outlook/Gmail
+  y teclado a 1280/768 px; UAT con sesión Admin/Pricing. No envía correos ni
+  registra entregas.
+- Commit: ad5e819. Publicado en `main` con 8d3d883.
 
 ### 07/12/2026 - FLOW-084 - Reemplazo confirmado de DTHC manual en FCL
 
