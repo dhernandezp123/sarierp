@@ -29,6 +29,8 @@ create temp table result(n int); grant all on result to authenticated;
 create temp table ids(id uuid); grant all on ids to authenticated;
 
 select pg_temp.ok(not has_function_privilege('authenticated','public.stamp_pricing_line_template()','EXECUTE'),'Stamp trigger is private');
+select pg_temp.ok(not has_table_privilege('authenticated','public.pricing_line_templates','DELETE')
+  and not has_table_privilege('anon','public.pricing_line_templates','SELECT'),'Only select/insert/update are granted');
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"f7120000-0000-4000-8000-000000000001","role":"authenticated"}',true);
@@ -70,9 +72,7 @@ update public.pricing_line_templates set created_by='f7120000-0000-4000-8000-000
 select pg_temp.ok((select created_by='f7120000-0000-4000-8000-000000000001' from public.pricing_line_templates where id=(select id from ids)),'Author cannot be rewritten');
 
 -- Sin DELETE: se desactivan.
-with removed as (delete from public.pricing_line_templates returning 1) insert into result select count(*) from removed;
-select pg_temp.ok((select n=0 from result),'Templates cannot be deleted');
-truncate result;
+select pg_temp.expect_error($c$delete from public.pricing_line_templates$c$,'42501');
 
 -- Ventas no ve costos internos ni crea plantillas.
 select set_config('request.jwt.claims','{"sub":"f7120000-0000-4000-8000-000000000002","role":"authenticated"}',true);

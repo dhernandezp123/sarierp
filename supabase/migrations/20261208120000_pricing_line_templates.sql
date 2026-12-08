@@ -72,6 +72,9 @@ create policy pricing_line_templates_update on public.pricing_line_templates for
     and public.can_manage_pricing_catalogs())
   with check (tenant_id = public.current_tenant_id() and public.is_approved_active_user()
     and public.can_manage_pricing_catalogs());
+-- Los privilegios por defecto de Supabase dan ALL a anon/authenticated: se
+-- dejan solo los que usan las políticas.
+revoke all on public.pricing_line_templates from public, anon, authenticated;
 grant select, insert, update on public.pricing_line_templates to authenticated;
 
 create trigger pricing_line_templates_tenant_guard before insert or update on public.pricing_line_templates
