@@ -9,7 +9,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { pdf } from '@react-pdf/renderer'
 import {
   BarChart3,
-  Download,
+  FileSpreadsheet,
   FileDown,
   Filter,
   Printer,
@@ -1706,8 +1706,8 @@ function ReportsContent() {
         </div>
         {!financialReport && <div className="flex flex-wrap gap-2">
           {canViewClientOperationsReport(role) && <Link href="/reports/client-operations" className={actionIconButtonClass}><FileDown aria-hidden="true" className="h-4 w-4" />Operaciones por cliente</Link>}
-          <button type="button" onClick={() => void loadReports()} disabled={loading} className={actionIconButtonClass}><RefreshCcw aria-hidden="true" className="h-4 w-4" />Actualizar</button>
-          <button type="button" onClick={() => exportCSV(rows, columns, exportFilename + '.csv')} disabled={!canExport} className={actionIconButtonClass}><Download aria-hidden="true" className="h-4 w-4" />Exportar CSV</button>
+          <button type="button" onClick={() => void loadReports()} disabled={loading} title="Actualizar" className={actionIconButtonClass}><RefreshCcw aria-hidden="true" className={loading ? 'h-4 w-4 animate-spin motion-reduce:animate-none' : 'h-4 w-4'} /><span className="sr-only">Actualizar</span></button>
+          <button type="button" onClick={() => exportCSV(rows, columns, exportFilename + '.csv')} disabled={!canExport} title="Exportar CSV" className={actionIconButtonClass}><FileSpreadsheet aria-hidden="true" className="h-4 w-4" /><span className="sr-only">Exportar CSV</span></button>
           <button type="button" onClick={() => void handlePdf(false)} disabled={!canExport || generatingPdf} className={actionIconButtonClass}><FileDown aria-hidden="true" className="h-4 w-4" />{generatingPdf ? 'Generando PDF…' : 'Descargar PDF'}</button>
           <button type="button" onClick={() => void handlePdf(true)} disabled={!canExport || generatingPdf} title="Abrir PDF para imprimir" className={actionIconButtonClass}><Printer aria-hidden="true" className="h-4 w-4" /><span className="sr-only">Abrir PDF para imprimir</span></button>
         </div>}

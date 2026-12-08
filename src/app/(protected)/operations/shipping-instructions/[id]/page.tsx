@@ -37,7 +37,7 @@ import {
   loadShipmentContext,
   type ShipmentContext,
 } from '@/src/lib/shipment-service'
-import { secondaryButtonClass } from '@/src/lib/ui-classes'
+import { iconActionButtonClass, secondaryButtonClass } from '@/src/lib/ui-classes'
 import { cn } from '@/src/lib/utils'
 import { FinancePageHeader, financeActionClass } from '@/src/components/invoicing/FinanceWorkspace'
 import { CostNotice } from '@/src/components/pricing/CostStatus'
@@ -1590,6 +1590,7 @@ export default function RoutingDetailPage() {
                 sourcePath: `/operations/shipping-instructions/${routing.id}`,
               }}
               suggestedTitle={`Revisar ${routing.routing_number || 'Shipping Instruction'}`}
+              iconOnly
             />
             {canDownloadRoutingPdf && (
               <>
@@ -1604,18 +1605,19 @@ export default function RoutingDetailPage() {
                     />
                   }
                   fileName={routingPdfFileName}
-                  className={financeActionClass}
+                  title="Descargar PDF"
+                  className={iconActionButtonClass}
                 >
                   {({ loading }) => (
                     <>
-                      <Download aria-hidden="true" className="h-4 w-4" />
-                      {loading ? 'Generando...' : 'Descargar PDF'}
+                      <Download aria-hidden="true" className={loading ? 'h-4 w-4 animate-pulse motion-reduce:animate-none' : 'h-4 w-4'} />
+                      <span className="sr-only">{loading ? 'Generando PDF…' : 'Descargar PDF'}</span>
                     </>
                   )}
                 </PdfDownloadButton>
-                <button type="button" onClick={handlePrintRoutingPdf} className={financeActionClass}>
+                <button type="button" onClick={handlePrintRoutingPdf} title="Imprimir" className={iconActionButtonClass}>
                   <Printer aria-hidden="true" className="h-4 w-4" />
-                  Imprimir
+                  <span className="sr-only">Imprimir</span>
                 </button>
               </>
             )}

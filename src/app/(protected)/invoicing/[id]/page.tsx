@@ -19,7 +19,7 @@ import { toast } from 'sonner'
 import { PdfDownloadButton } from '@/src/components/pdf/PdfDownloadButton'
 import { supabase } from '../../../../lib/supabase/client'
 import { PageSkeleton } from '@/src/components/ui/page-skeleton'
-import { primaryButtonClass, secondaryButtonClass, cardClass, fieldClass, fieldLabelClass } from '@/src/lib/ui-classes'
+import { primaryButtonClass, secondaryButtonClass, cardClass, fieldClass, fieldLabelClass, iconActionButtonClass } from '@/src/lib/ui-classes'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/src/components/ui/dialog'
 import { financeLinkClass } from '@/src/components/invoicing/FinanceWorkspace'
 import { Breadcrumbs } from '@/src/components/ui/Breadcrumbs'
@@ -629,6 +629,7 @@ export default function InvoiceDetailPage() {
               sourcePath: `/invoicing/${invoice.id}`,
             }}
             suggestedTitle={`Revisar ${invoice.invoice_number || 'factura'}`}
+            iconOnly
           />
           {flow && (
             <button
@@ -644,12 +645,13 @@ export default function InvoiceDetailPage() {
           <PdfDownloadButton
             document={<InvoicePdf data={pdfData} />}
             fileName={`${invoice.invoice_type}-${invoice.invoice_number || id}.pdf`}
-            className={secondaryButtonClass}
+            title="Descargar PDF"
+            className={iconActionButtonClass}
           >
             {({ loading: pdfLoading }) => (
               <>
-                <Download className="h-4 w-4" />
-                {pdfLoading ? 'Generando...' : 'Descargar PDF'}
+                <Download aria-hidden="true" className={pdfLoading ? 'h-4 w-4 animate-pulse motion-reduce:animate-none' : 'h-4 w-4'} />
+                <span className="sr-only">{pdfLoading ? 'Generando PDF…' : 'Descargar PDF'}</span>
               </>
             )}
           </PdfDownloadButton>

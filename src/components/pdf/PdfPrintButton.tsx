@@ -1,10 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from 'react'
 import { pdf, type DocumentProps } from '@react-pdf/renderer'
 import { toast } from 'sonner'
 
-type Props = Omit<ComponentPropsWithoutRef<'button'>, 'onClick'> & { document: ReactElement<DocumentProps> }
+type Props = Omit<ComponentPropsWithoutRef<'button'>, 'onClick' | 'children'> & {
+ document: ReactElement<DocumentProps>
+ /** Con función, el botón decide cómo mostrar la carga (p. ej. solo ícono). */
+ children: ReactNode | ((state: { loading: boolean }) => ReactNode)
+}
 /** Reserve a new tab during the gesture; generate only when requested. */
 export function PdfPrintButton({document:pdfDocument,disabled,children,...props}:Props) {
  const [loading,setLoading]=useState(false),busy=useRef(false),mounted=useRef(true)
@@ -31,5 +35,5 @@ export function PdfPrintButton({document:pdfDocument,disabled,children,...props}
   }catch(error){release();tab?.close();if(mounted.current)toast.error('No se pudo abrir el PDF para imprimir. Intenta nuevamente.',{description:error instanceof Error?error.message:undefined})}
   finally{busy.current=false;if(mounted.current)setLoading(false)}
  }
- return <button {...props} type="button" disabled={disabled||loading} aria-busy={loading||undefined} onClick={open}>{loading?'Preparando PDF…':children}</button>
+ return <button {...props} type="button" disabled={disabled||loading} aria-busy={loading||undefined} onClick={open}>{typeof children==='function'?children({loading}):loading?'Preparando PDF…':children}</button>
 }

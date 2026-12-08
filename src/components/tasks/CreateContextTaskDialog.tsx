@@ -5,7 +5,7 @@ import { CalendarPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useUser } from '@/src/hooks/useUser'
 import { supabase } from '@/src/lib/supabase/client'
-import { fieldClass, primaryButtonClass, secondaryButtonClass, fieldLabelClass } from '@/src/lib/ui-classes'
+import { fieldClass, primaryButtonClass, secondaryButtonClass, fieldLabelClass, iconActionButtonClass } from '@/src/lib/ui-classes'
 import type {
   UserTaskEntityType,
   UserTaskModule,
@@ -35,11 +35,14 @@ export function CreateContextTaskDialog({
   suggestedTitle = '',
   suggestedDueDate = '',
   label = 'Crear tarea',
+  iconOnly = false,
 }: {
   context: TaskContext
   suggestedTitle?: string
   suggestedDueDate?: string
   label?: string
+  /** Botón cuadrado de acción rápida, para encabezados de detalle. */
+  iconOnly?: boolean
 }) {
   const { user } = useUser()
   const [open, setOpen] = useState(false)
@@ -98,10 +101,17 @@ export function CreateContextTaskDialog({
       }}
     >
       <DialogTrigger asChild>
-        <button type="button" className={secondaryButtonClass}>
-          <CalendarPlus className="h-4 w-4" />
-          {label}
-        </button>
+        {iconOnly ? (
+          <button type="button" title={label} className={iconActionButtonClass}>
+            <CalendarPlus aria-hidden="true" className="h-4 w-4" />
+            <span className="sr-only">{label}</span>
+          </button>
+        ) : (
+          <button type="button" className={secondaryButtonClass}>
+            <CalendarPlus className="h-4 w-4" />
+            {label}
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

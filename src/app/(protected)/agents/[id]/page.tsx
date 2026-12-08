@@ -238,7 +238,7 @@ export default function AgentDetailPage() {
             )}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <CreateContextTaskDialog
             context={{
               entityType: 'agent',
@@ -248,6 +248,7 @@ export default function AgentDetailPage() {
               sourcePath: `/agents/${id}`,
             }}
             suggestedTitle={`Dar seguimiento a ${agent.name || 'agente'}`}
+            iconOnly
           />
           {canManageCatalog && (!editing ? (
             <button type="button" onClick={() => setEditing(true)} className={secondaryButtonClass}>

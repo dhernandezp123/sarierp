@@ -1,13 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ClipboardList, Plus, Trash2 } from 'lucide-react'
+import { ClipboardList, Download, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/src/lib/supabase/client'
 import { useUser } from '@/src/hooks/useUser'
 import { readAllReportRows } from '@/src/lib/report-query'
 import { formatDate, formatMoney, toDateInputValue } from '@/src/lib/format'
-import { cardClass, fieldClass, fieldClassSm, primaryButtonClass, secondaryButtonClass } from '@/src/lib/ui-classes'
+import { cardClass, fieldClass, fieldClassSm, iconActionButtonClass, primaryButtonClass, secondaryButtonClass } from '@/src/lib/ui-classes'
 import { canManagePurchaseWorkflow, purchaseExpenseAccounts, selectPurchaseExpenseAccount, newPurchaseWorkflowLine, purchaseWorkflowDueDate, purchaseWorkflowAmounts, purchaseWorkflowRemaining,
   type PurchaseAllocation, type PurchaseWorkflowDocument, type PurchaseWorkflowKind, type PurchaseWorkflowLine } from '@/src/lib/purchase-workflow'
 import type { FiscalMode } from '@/src/lib/invoice-fiscal'
@@ -106,7 +106,7 @@ export function PurchaseWorkflowPage({ kind }: { kind: PurchaseWorkflowKind }) {
       </tbody></table></div>{!rows.length && <p className="p-3 text-sm text-slate-500">No hay documentos para esta búsqueda. Puedes crear uno nuevo.</p>}
       <Pagination page={page} pageSize={size} total={rows.length} onPageChange={setPage} onPageSizeChange={n => {setSize(n);setPage(1)}} /></div>}
       {editor?.context === context && <PurchaseWorkflowEditor key={`${context}:${editor.document?.id || 'new'}:${editor.document?.revision || 0}`} kind={kind} document={editor.document} suppliers={current.suppliers} accounts={current.accounts} busy={busy} onCancel={() => setEditor(null)} onSave={form => void run({action:'save',document:editor.document,form})} />}
-      {selected && !editor && <section className={`${cardClass} space-y-5`} aria-label="Detalle de compra"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">{selected.document_number} · {selected.status}</h2><p className="text-sm text-slate-500">Revisión {selected.revision} · {selected.supplier_snapshot.name || 'Proveedor por definir'}</p></div><PdfDownloadButton className={secondaryButtonClass} document={<PurchaseWorkflowPdf data={selected} />} fileName={`${selected.document_number}.pdf`}>Descargar PDF</PdfDownloadButton></div>
+      {selected && !editor && <section className={`${cardClass} space-y-5`} aria-label="Detalle de compra"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">{selected.document_number} · {selected.status}</h2><p className="text-sm text-slate-500">Revisión {selected.revision} · {selected.supplier_snapshot.name || 'Proveedor por definir'}</p></div><PdfDownloadButton title="Descargar PDF" className={iconActionButtonClass} document={<PurchaseWorkflowPdf data={selected} />} fileName={`${selected.document_number}.pdf`}>{({ loading }) => <><Download aria-hidden="true" className={loading ? 'h-4 w-4 animate-pulse motion-reduce:animate-none' : 'h-4 w-4'} /><span className="sr-only">{loading ? 'Generando PDF…' : 'Descargar PDF'}</span></>}</PdfDownloadButton></div>
         <p>{formatMoney(selected.total,selected.currency)} · Emisión {formatDate(selected.issue_date)} · Vencimiento {formatDate(selected.due_date)}</p>
         <div className="space-y-2">{purchaseWorkflowRemaining(selected,current.allocations).map(line => <div key={line.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">{line.description}</p><p>{line.quantity} × {formatMoney(line.unit_price,selected.currency)}{selected.kind === 'Orden' ? ` · Pendiente de facturar: ${line.remaining}` : ''}</p></div>)}</div>
         {selected.internal_notes && <p className="text-sm"><strong>Nota interna:</strong> {selected.internal_notes}</p>}

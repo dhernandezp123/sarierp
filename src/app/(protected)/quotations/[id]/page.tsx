@@ -28,6 +28,7 @@ import { supabase } from '../../../../lib/supabase/client'
 import { useUser } from '../../../../hooks/useUser'
 import { Breadcrumbs } from '@/src/components/ui/Breadcrumbs'
 import { CreateContextTaskDialog } from '@/src/components/tasks/CreateContextTaskDialog'
+import { iconActionButtonClass } from '@/src/lib/ui-classes'
 import { createNotification } from '@/src/lib/notifications'
 import { transitionQuotation, quotationRevision } from '@/src/lib/quotation-transition'
 import { allowedTransitions, canTransition, canTransitionForRole } from '@/src/lib/quotation-status'
@@ -1900,6 +1901,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
               sourcePath: `/quotations/${quotation.id}`,
             }}
             suggestedTitle={`Dar seguimiento a ${quotation.quotation_number || 'cotización'}`}
+            iconOnly
           />
           <PdfDownloadButton
             document={
@@ -1915,7 +1917,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
             }
             fileName={`${quotation?.quotation_number || 'cotizacion'}.pdf`}
             title="Descargar PDF"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0b1220] dark:text-slate-200 dark:hover:bg-slate-800"
+            className={iconActionButtonClass}
           >
             {({ loading }) => (
               <>
@@ -1931,7 +1933,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
             type="button"
             onClick={handlePrintQuotation}
             title="Imprimir cotización"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0b1220] dark:text-slate-200 dark:hover:bg-slate-800"
+            className={iconActionButtonClass}
           >
             <Printer className="h-4 w-4" />
             <span className="sr-only">Imprimir cotización</span>
@@ -1943,7 +1945,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
             ref={emailTriggerRef}
             disabled={emailLoading}
             onClick={openEmailComposer}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0b1220] dark:text-slate-200 dark:hover:bg-slate-800"
+            className={iconActionButtonClass}
           >
             <Mail className="h-4 w-4" />
             <span className="sr-only">{emailLoading ? 'Cargando correo…' : 'Preparar correo'}</span>
@@ -1960,7 +1962,7 @@ const combinedTimeline: CommercialTimelineEvent[] = [
                 aria-controls="quotation-more-actions"
                 onClick={() => setOpenMoreMenu(!openMoreMenu)}
                 title="Más acciones"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0b1220] dark:text-slate-200 dark:hover:bg-slate-800"
+                className={iconActionButtonClass}
               >
                 <MoreHorizontal className="h-4 w-4" />
                 <span className="sr-only">Más acciones</span>

@@ -16088,6 +16088,41 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Commit: f7dd5c7 y 356ff3a (tras rebase), b64c596 (preparación) y el registro
   de esta aplicación.
 
+### 08/12/2026 - UX-ICON-ACTIONS-01 - Acciones rápidas solo con ícono
+
+- Estado: implementado localmente; pendiente revisión visual (escritorio y
+  teléfono) y publicación.
+- Motivo: en el detalle de cotización "Crear tarea" se partía en dos líneas
+  junto a los botones de ícono (descargar, imprimir, correo, más), y otras
+  pantallas repetían botones con texto para las mismas acciones.
+- Nueva clase compartida `iconActionButtonClass` (`src/lib/ui-classes.ts`):
+  botón cuadrado de 36 px con `title` y texto `sr-only`. Reemplaza la clase
+  copiada 4 veces en el detalle de cotización.
+- `CreateContextTaskDialog` acepta `iconOnly`; en tablas (Facturación,
+  "Programar seguimiento") sigue con texto.
+- `PdfPrintButton` acepta `children` como función de `loading`, igual que
+  `PdfDownloadButton`, para no reemplazar el ícono por texto al cargar.
+  Los usos con texto conservan "Preparando PDF…".
+- Pasan a ícono: Crear tarea (cotización, Shipping Instruction, factura,
+  agente); Descargar PDF e Imprimir (Shipping Instruction); Descargar PDF
+  (factura, detalle de compra); Imprimir (modal del documento de compra fiscal);
+  Actualizar y Exportar CSV (Reportes; CSV con ícono de hoja de cálculo para
+  distinguirlo del PDF).
+- Siguen con texto, por ser acción principal, mover dinero o datos, o ser
+  ambiguas solo con ícono: Editar/Guardar, avanzar estado de factura, Nota de
+  Crédito/Débito, "Actualizar desde Pricing", "Aviso de llegada", impresiones
+  de Draft MBL/HBL y "Descargar PDF" de Reportes.
+- Archivos: `ui-classes.ts`, `PdfPrintButton.tsx`,
+  `CreateContextTaskDialog.tsx`, `PurchaseWorkflowPage.tsx`; páginas de detalle
+  de cotización, Shipping Instruction, factura y agente; compras de
+  Contabilidad; Reportes.
+- Validaciones: TypeScript; ESLint de archivos tocados; lint:ci sin
+  regresiones (207 diagnósticos existentes); estándar financiero; Node 800/800.
+- Riesgo: en teléfono el `title` no aparece al tocar; por eso solo se usan
+  íconos reconocibles y cada botón conserva su nombre para lectores de
+  pantalla.
+- Commit: pendiente.
+
 ### 08/12/2026 - FLOW-087 - Plantillas de líneas de venta en Pricing
 
 - Estado: publicado en Production el 08/12/2026 (SQL y frontend); pendiente

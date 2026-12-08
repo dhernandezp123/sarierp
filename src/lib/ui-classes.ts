@@ -30,6 +30,12 @@ export const primaryButtonClass =
 export const secondaryButtonClass =
   `rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${pressFeedbackClass} ${focusRingClass}`
 
+/** Acción rápida solo con ícono (descargar, imprimir, correo, tarea, más).
+ *  Siempre con `title` y texto `sr-only`; solo para íconos que se entienden
+ *  sin leer. La acción principal y las que mueven dinero llevan texto. */
+export const iconActionButtonClass =
+  `inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#0b1220] dark:text-slate-200 dark:hover:bg-slate-800 ${pressFeedbackClass} ${focusRingClass}`
+
 export const fieldClassSm =
   'h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-blue-400 dark:focus:ring-blue-950 dark:disabled:bg-slate-900 dark:disabled:text-slate-500'
 
