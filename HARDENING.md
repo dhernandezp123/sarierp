@@ -16090,8 +16090,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 08/12/2026 - UX-ICON-ACTIONS-01 - Acciones rápidas solo con ícono
 
-- Estado: implementado localmente; pendiente revisión visual (escritorio y
-  teléfono) y publicación.
+- Estado: publicado en Production el 08/12/2026; pendiente revisión visual
+  autenticada (escritorio y teléfono).
 - Motivo: en el detalle de cotización "Crear tarea" se partía en dos líneas
   junto a los botones de ícono (descargar, imprimir, correo, más), y otras
   pantallas repetían botones con texto para las mismas acciones.
@@ -16117,11 +16117,18 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   de cotización, Shipping Instruction, factura y agente; compras de
   Contabilidad; Reportes.
 - Validaciones: TypeScript; ESLint de archivos tocados; lint:ci sin
-  regresiones (207 diagnósticos existentes); estándar financiero; Node 800/800.
+  regresiones (207 diagnósticos existentes); estándar financiero; Node 800/800;
+  build de producción.
+- Publicación: sin SQL. Vercel Production (deployment 8392458198) success;
+  Quality run 48169615434 success (application y database); Environment
+  parity run 48169615433 falla conocida, con 2 archivos nuevos respecto del
+  release anterior, ambos de este cambio (`PdfPrintButton.tsx`,
+  `CreateContextTaskDialog.tsx`); smoke anónimo: `/login` 200 y rutas
+  protegidas 307 al login.
 - Riesgo: en teléfono el `title` no aparece al tocar; por eso solo se usan
   íconos reconocibles y cada botón conserva su nombre para lectores de
   pantalla.
-- Commit: pendiente.
+- Commit: 20203c1 y el registro de esta publicación.
 
 ### 08/12/2026 - FLOW-087 - Plantillas de líneas de venta en Pricing
 
