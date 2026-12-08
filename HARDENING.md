@@ -16090,8 +16090,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 
 ### 08/12/2026 - FLOW-087 - Plantillas de líneas de venta en Pricing
 
-- Estado: implementado localmente; pendiente aplicar la migración en
-  Production, publicar el frontend, revisión visual y UAT autenticado.
+- Estado: publicado en Production el 08/12/2026 (SQL y frontend); pendiente
+  revisión visual y UAT autenticado.
 - Motivo: en 49 cotizaciones FCL de Friopartes se escribían a mano los mismos
   cargos (redestino por BL, marchamo, entrega local) con descripciones,
   proveedores, tipo e ISV inconsistentes (redestino a veces con ISV, a veces
@@ -16113,7 +16113,8 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   montos no negativos, cantidad positiva, 1–30 líneas), cliente de la misma
   empresa por FK compuesta, nombre único entre activas del mismo alcance,
   RLS solo Admin/Pricing de la empresa (contiene costos), sin DELETE
-  (se desactiva), autoría y fechas fijadas por trigger. La inserción de líneas
+  (se desactiva; se revocan los privilegios por defecto de Supabase y solo
+  quedan SELECT/INSERT/UPDATE para `authenticated`), autoría y fechas fijadas por trigger. La inserción de líneas
   sigue sujeta a las guardas existentes de `pricing_items`.
 - Archivos: `src/lib/pricing-line-templates.ts`,
   `src/components/pricing/PricingLineTemplates.tsx`, comparativo de Pricing
@@ -16127,21 +16128,39 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
   regresiones; estándar financiero; build de producción.
 - Ajuste de prueba: la paridad de la semilla de FLOW-085 normaliza CRLF
   (fallaba solo en checkouts de Windows con `core.autocrlf`).
-- Pendientes: aplicar la migración con respaldo previo antes de publicar el
-  frontend (sin ella el modal muestra error al cargar plantillas); revisión
-  visual a 1280/768 px y teléfono; UAT con Pricing creando la plantilla de
-  Friopartes (redestino sin ISV). No corrige líneas históricas.
-- Commit: pendiente.
+- Publicación SQL: respaldo cifrado previo `sarierp-backups` run 48104361551
+  (success). Paquete `scripts/prepare-pricing-line-templates-release.mjs` (una
+  transacción con guardas de ambiente, tenant Sari y última versión
+  `20261207140000`; huellas de `pricing_items` y `clientes`; verificación de
+  RLS, políticas, privilegios, triggers y validación de líneas). El primer
+  ensayo en `sarierp_arr85` detectó DELETE para `authenticated` y SELECT para
+  `anon` heredados de los privilegios por defecto (la RLS ya los bloqueaba);
+  se revocaron en la migración y el segundo ensayo pasó y se revirtió. El
+  paquete con guardas abortó fuera de Production. Aplicado con
+  `npx supabase db query --linked`. Postflight: versión `20261208120000`,
+  tabla vacía con RLS, 3 políticas, sin DELETE ni acceso `anon`, trigger de
+  autoría privado, 1524 `pricing_items` sin cambios.
+- Publicación frontend: fast-forward de `main` a `6a1c5d7`; Vercel deployment
+  8384309252, Production, success. Quality 48104933911: application y
+  database aprobados. Environment parity 48104934016 falló como en releases
+  anteriores; sus 4 diferencias nuevas son exactamente archivos de este
+  release. Smoke sin sesión en sari.forwarders.app: `/login` y
+  `/portal/register` 200; `/dashboard` y `/pricing-comparison` 307 hacia login.
+- Pendientes: revisión visual a 1280/768 px y teléfono; UAT con Pricing
+  creando la plantilla de Friopartes (redestino sin ISV). No corrige líneas
+  históricas.
+- Commit: f0d9704 (funcional), 6a1c5d7 (privilegios y paquete SQL).
 
 ### 08/12/2026 - UX-SECTION-NAV-01 - Barra de secciones no fija en teléfono
 
-- Estado: implementado localmente; pendiente publicación y revisión visual.
+- Estado: publicado en Production el 08/12/2026 con FLOW-087; pendiente
+  revisión visual en teléfono.
 - `SectionNav` (Pricing, edición de cotización, Shipping Instructions,
   Catálogos) solo queda fija desde `md`; en teléfono aparece una vez y se va
   con el scroll, sin tapar contenido. Escritorio sin cambios.
 - Archivo: `src/components/ui/SectionNav.tsx`.
 - Validaciones: TypeScript, ESLint, build.
-- Commit: pendiente.
+- Commit: f0d9704.
 
 ### 07/12/2026 - FLOW-086 - Condiciones de carga: fecha lista, IMO/UN y apilable
 
