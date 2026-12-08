@@ -36,6 +36,8 @@ import {
   validatePricingCompleteness,
 } from '@/src/lib/pricing-validation'
 import { findMiamiFreightItem } from '@/src/lib/miami-pricing-items'
+import { PRICING_ITEM_TYPES, type PricingLineTemplate } from '@/src/lib/pricing-line-templates'
+import { PricingLineTemplates, type PricingItemInsert } from '@/src/components/pricing/PricingLineTemplates'
 import {
   type CompanyBranding,
   getCompanyTradeName,
@@ -103,17 +105,7 @@ import {
   CardTitle,
 } from '../../../components/ui/card'
 
-const pricingItemTypeOptions = [
-  'Flete',
-  'Origen',
-  'Destino',
-  'Seguro',
-  'Documentación',
-  'Aduana',
-  'Inland',
-  'Profit',
-  'Otro',
-]
+const pricingItemTypeOptions = PRICING_ITEM_TYPES
 
 const pricingSections = [
   { href: '#pricing-summary' as const, label: 'Cotización' },
@@ -1734,6 +1726,36 @@ function PricingComparisonContent() {
     })
 
     await fetchPricingItems(selectedQuote.id)
+  }
+
+  const applyPricingLineTemplate = async (rows: PricingItemInsert[], template: PricingLineTemplate) => {
+    const result = await runExclusive('pricing-template', async () => {
+      if (!selectedQuote || !ensureQuoteIsEditable() || rows.length === 0) return false
+      const quotationId = selectedQuote.id
+      const reason = await requestChangeReason('Aplicar plantilla de cargos')
+      if (reason === null) return false
+
+      // Un solo INSERT: o entran todas las líneas o ninguna.
+      const { error } = await supabase.from('pricing_items').insert(rows)
+      if (error) {
+        toast.error('No se pudieron agregar los cargos de la plantilla.', { description: error.message })
+        return false
+      }
+
+      toast.success(`${rows.length} ${rows.length === 1 ? 'cargo agregado' : 'cargos agregados'} desde "${template.name}"`)
+      await recordChangeReason('Aplicar plantilla de cargos', reason, quotationId)
+      await createActivityLog({
+        module: 'quotations',
+        action: 'pricing_template_applied',
+        entityType: 'quotation',
+        entityId: quotationId,
+        description: `Se aplicó la plantilla "${template.name}" a la cotización ${selectedQuote.quotation_number}`,
+        metadata: { templateId: template.id, lines: rows.map(row => row.description) },
+      })
+      if (selectedQuoteIdRef.current === quotationId) await fetchPricingItems(quotationId)
+      return true
+    })
+    return result === true
   }
 
   const resetMiamiChargeForm = () => {
@@ -5394,8 +5416,22 @@ const profitabilityColor =
 
                 <Card id="pricing-sale" className="scroll-mt-28">
                   {!isMiamiFlow && (
-                    <CardHeader>
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
                       <CardTitle>Detalle de Venta al Cliente</CardTitle>
+                      {canManagePricing && (
+                        <PricingLineTemplates
+                          key={selectedQuote.id}
+                          quotation={selectedQuote}
+                          clientName={selectedQuote.clientes?.nombre}
+                          containers={quotationContainers}
+                          pricingItems={pricingItems}
+                          taxRate={defaultTaxRate}
+                          canManage={canManagePricing}
+                          canApply={!isPricingActionDisabled}
+                          createdBy={profile?.id}
+                          onApply={applyPricingLineTemplate}
+                        />
+                      )}
                     </CardHeader>
                   )}
 

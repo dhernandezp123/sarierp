@@ -16088,6 +16088,61 @@ Validaciones: npx tsc --noEmit, ESLint sobre marketing, 704/704 pruebas, check:f
 - Commit: f7dd5c7 y 356ff3a (tras rebase), b64c596 (preparación) y el registro
   de esta aplicación.
 
+### 08/12/2026 - FLOW-087 - Plantillas de líneas de venta en Pricing
+
+- Estado: implementado localmente; pendiente aplicar la migración en
+  Production, publicar el frontend, revisión visual y UAT autenticado.
+- Motivo: en 49 cotizaciones FCL de Friopartes se escribían a mano los mismos
+  cargos (redestino por BL, marchamo, entrega local) con descripciones,
+  proveedores, tipo e ISV inconsistentes (redestino a veces con ISV, a veces
+  sin él). Consulta de solo lectura en Production.
+- Pricing/Admin guardan plantillas por cliente o generales, con modalidad
+  opcional y moneda. Cada línea lleva tipo, descripción, proveedor, costo y
+  venta sugeridos, ISV y cantidad fija o por contenedor (suma de
+  `quotation_containers`). El ISV queda definido en la plantilla.
+- En "Detalle de Venta al Cliente", el botón "Plantillas" del encabezado abre
+  un modal (sin ocupar espacio fijo): usar, editar, desactivar, crear en blanco
+  o desde las líneas de la cotización (omite flete, seguro y DTHC, que
+  cambian en cada cotización). Al usar una plantilla se revisan y ajustan
+  cantidad, costo y venta; las líneas que ya existen vienen desmarcadas; se
+  exige la misma moneda. Se insertan en un solo INSERT a `pricing_items`, con
+  el motivo de cambio cuando aplica y registro de actividad.
+- SQL: `20261208120000_pricing_line_templates.sql`. Tabla
+  `pricing_line_templates` con líneas en JSONB validadas por
+  `pricing_line_template_lines_valid` (claves, tipos de la lista del ERP,
+  montos no negativos, cantidad positiva, 1–30 líneas), cliente de la misma
+  empresa por FK compuesta, nombre único entre activas del mismo alcance,
+  RLS solo Admin/Pricing de la empresa (contiene costos), sin DELETE
+  (se desactiva), autoría y fechas fijadas por trigger. La inserción de líneas
+  sigue sujeta a las guardas existentes de `pricing_items`.
+- Archivos: `src/lib/pricing-line-templates.ts`,
+  `src/components/pricing/PricingLineTemplates.tsx`, comparativo de Pricing
+  (la lista de tipos de línea pasa a la librería compartida).
+- Validaciones: stack aislado `sarierp_arr85` con el estado de Production
+  (`20261207120000`) más FLOW-085/086 y la migración nueva; prueba nueva
+  `supabase/tests/pricing_line_templates.sql` (permisos de Pricing, Ventas sin
+  acceso, otra empresa aislada, validación de líneas, nombre único, sin
+  borrado, autoría) y pruebas de FLOW-085/086 aprobadas. Node 800/800 (7
+  nuevas); TypeScript; ESLint de archivos nuevos sin hallazgos; lint:ci sin
+  regresiones; estándar financiero; build de producción.
+- Ajuste de prueba: la paridad de la semilla de FLOW-085 normaliza CRLF
+  (fallaba solo en checkouts de Windows con `core.autocrlf`).
+- Pendientes: aplicar la migración con respaldo previo antes de publicar el
+  frontend (sin ella el modal muestra error al cargar plantillas); revisión
+  visual a 1280/768 px y teléfono; UAT con Pricing creando la plantilla de
+  Friopartes (redestino sin ISV). No corrige líneas históricas.
+- Commit: pendiente.
+
+### 08/12/2026 - UX-SECTION-NAV-01 - Barra de secciones no fija en teléfono
+
+- Estado: implementado localmente; pendiente publicación y revisión visual.
+- `SectionNav` (Pricing, edición de cotización, Shipping Instructions,
+  Catálogos) solo queda fija desde `md`; en teléfono aparece una vez y se va
+  con el scroll, sin tapar contenido. Escritorio sin cambios.
+- Archivo: `src/components/ui/SectionNav.tsx`.
+- Validaciones: TypeScript, ESLint, build.
+- Commit: pendiente.
+
 ### 07/12/2026 - FLOW-086 - Condiciones de carga: fecha lista, IMO/UN y apilable
 
 - Estado: publicado en Production el 07/12/2026 (SQL y frontend); pendiente

@@ -141,7 +141,9 @@ test('las plantillas de agente no aparecen en los correos al cliente', async () 
 })
 
 test('la semilla SQL coincide con el respaldo del código', () => {
+  // Git en Windows puede entregar el archivo con CRLF; el repositorio guarda LF.
   const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261207130000_agent_rate_request_email_templates.sql'), 'utf8')
+    .replace(/\r\n/g, '\n')
   const quoted = [...sql.matchAll(/\$tpl\$([\s\S]*?)\$tpl\$/g)].map(m => m[1])
   const expected = [K.es, K.en].flatMap(key => {
     const t = D[key]

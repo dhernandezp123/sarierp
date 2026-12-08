@@ -10,10 +10,11 @@ export function SectionNav({
   items: SectionNavItem[]
   label?: string
 }) {
+  // Fija solo desde md: en teléfono tapaba contenido al hacer scroll.
   return (
     <nav
       aria-label={label}
-      className="sticky top-16 z-30 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur dark:border-slate-700/60 dark:bg-[#0b1220]/95"
+      className="z-30 rounded-xl md:sticky md:top-16 border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur dark:border-slate-700/60 dark:bg-[#0b1220]/95"
     >
       <div className="overflow-x-auto">
         <div className="flex min-w-max items-center gap-1">
