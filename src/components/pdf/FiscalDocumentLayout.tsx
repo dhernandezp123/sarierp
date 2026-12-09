@@ -55,13 +55,12 @@ const styles = StyleSheet.create({
   footer: { position: 'absolute', height: 34, bottom: 16, left: 30, right: 30, borderTopWidth: 0.5, borderTopColor: '#E2E4E7', paddingTop: 5, fontSize: 6.3, color: '#5F6872', textAlign: 'center' },
 })
 
-export function FiscalDocumentLayout({ data, logo }: { data: FiscalLayoutData; logo?: string | null }) {
+export function FiscalDocumentPages({ data, logo }: { data: FiscalLayoutData; logo?: string | null }) {
   const isSari = /sari\s*express/i.test(`${data.issuer.legal_name} ${data.issuer.trade_name || ''}`)
   const logoSource = logo ?? (isSari ? '/logo/sari-logo.png' : data.issuer.logo_url)
   const printedAt = new Intl.DateTimeFormat('es-HN', { timeZone: 'America/Tegucigalpa', dateStyle: 'short', timeStyle: 'short' }).format(new Date())
   const partyIdentity = data.party_label === 'PROVEEDOR' ? 'RTN / Identidad' : 'RTN'
-  return <Document title={`${data.title} ${data.number}`} author={data.issuer.legal_name}>
-    <Page size="LETTER" style={styles.page}>
+  return <Page size="LETTER" style={styles.page}>
       <View fixed wrap={false} style={styles.header}>
         {logoSource && <PdfImage src={logoSource} style={styles.logo} />}
         <View style={styles.company}>
@@ -134,11 +133,16 @@ export function FiscalDocumentLayout({ data, logo }: { data: FiscalLayoutData; l
         </View>
       </View>}
       {data.footer_note && <Text style={styles.footerNote}>{data.footer_note}</Text>}
-      <Text fixed style={styles.footer} render={({ pageNumber, totalPages }) => [
+      <Text fixed style={styles.footer} render={({ subPageNumber, subPageTotalPages }) => [
         ...(data.invoice_legend ? ['LA FACTURA ES BENEFICIO DE TODOS, EXÍJALA'] : []),
         data.copy_legend ?? (data.party_label === 'PROVEEDOR' ? 'Original: Contribuyente Adquirente · Copia: Proveedor' : data.retention ? 'Original: Sujeto retenido · Copia: Obligado Tributario Emisor' : 'Original: Cliente · Copia: Obligado Tributario Emisor'),
-        `Generado con Forwarders · Impresión: ${printedAt} · Página ${pageNumber} de ${totalPages}`,
+        `Generado con Forwarders · Impresión: ${printedAt} · Página ${subPageNumber} de ${subPageTotalPages}`,
       ].join('\n')} />
     </Page>
+}
+
+export function FiscalDocumentLayout(props: { data: FiscalLayoutData; logo?: string | null }) {
+  return <Document title={`${props.data.title} ${props.data.number}`} author={props.data.issuer.legal_name}>
+    <FiscalDocumentPages {...props} />
   </Document>
 }

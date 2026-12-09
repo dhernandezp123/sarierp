@@ -93,3 +93,20 @@ test('respeta el bloqueo del flujo antes de crear cualquier documento', async ()
   const f = fixture({ disabled: true })
   try { await f.click(); assert.equal(f.generated.length, 0) } finally { f.cleanup() }
 })
+
+test('un documento asíncrono se carga al hacer clic y sus errores se informan sin descargar', async () => {
+  const ready = { type: 'Document', props: { text: 'Lote cargado' } }
+  let loads = 0
+  const f = fixture({ document: async () => { loads++; return ready } })
+  try {
+    assert.equal(loads, 0)
+    await f.click(); f.app.render()
+    assert.equal(loads, 1)
+    assert.equal(f.generated[0], ready)
+    assert.equal(f.downloads.length, 1)
+    f.input.document = async () => { throw new Error('Una factura cambió') }; f.app.render()
+    await f.click(); f.app.render()
+    assert.equal(f.downloads.length, 1)
+    assert.equal(f.errors.at(-1)[1].description, 'Una factura cambió')
+  } finally { f.cleanup() }
+})

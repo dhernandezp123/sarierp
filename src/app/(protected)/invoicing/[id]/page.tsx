@@ -25,10 +25,7 @@ import { financeLinkClass } from '@/src/components/invoicing/FinanceWorkspace'
 import { Breadcrumbs } from '@/src/components/ui/Breadcrumbs'
 import { InvoicePdf, type InvoicePdfData } from '@/src/components/pdf/invoice-pdf'
 import { ReciboPagoPdf, type ReciboPagoData } from '@/src/components/pdf/recibo-pago-pdf'
-import {
-  getCompanyDisplayName,
-  normalizeCompanyBranding,
-} from '@/src/lib/company-branding'
+import { buildInvoicePdfData } from '@/src/lib/invoice-pdf-data'
 import { billingReturnHref } from '@/src/lib/billing-readiness'
 import { CreateContextTaskDialog } from '@/src/components/tasks/CreateContextTaskDialog'
 import { loadCurrentCompanySettings } from '@/src/lib/company-settings'
@@ -518,73 +515,7 @@ export default function InvoiceDetailPage() {
     (note) => !['Borrador', 'Anulada'].includes(note.status)
   )
 
-  const isv15 = invoice.tax_amount - invoice.isv_18_amount
-  const gravado15 = isv15 > 0 ? isv15 / 0.15 : (invoice.subtotal - invoice.importe_exento - invoice.importe_exonerado)
-  const companyBranding = normalizeCompanyBranding(companySetting)
-  const companyDisplayName = getCompanyDisplayName(companyBranding)
-
-  const pdfData: InvoicePdfData = {
-    correction_reference: invoice.correction_reference,
-    invoice_number: invoice.invoice_number || '',
-    invoice_type: invoice.invoice_type as 'Factura' | 'Proforma' | 'Nota de Crédito' | 'Nota de Débito',
-    status: invoice.status,
-    cancellation_reason: invoice.cancellation_reason,
-    cancelled_at: invoice.cancelled_at,
-    issue_date: invoice.issue_date || '',
-    due_date: invoice.due_date,
-    payment_condition: invoice.payment_condition === 'Credito' ? 'Crédito' : invoice.payment_condition,
-    credit_days: invoice.credit_days,
-    currency: invoice.currency,
-    exchange_rate: invoice.exchange_rate,
-    notes: invoice.notes,
-    discount_amount: Number(invoice.discount_amount||0),
-    parent_fiscal_snapshot: invoice.parent_fiscal_snapshot || invoice.parent_invoice,
-    reference_equivalence: invoice.reference_equivalence,
-    payment_method: invoice.payment_method,
-    cliente_nombre: invoice.cliente_nombre,
-    cliente_rtn: invoice.cliente_rtn,
-    cliente_direccion: invoice.cliente_direccion,
-    cliente_email: invoice.cliente_email,
-    items: items.map((it) => ({
-      description: it.description,
-      quantity: it.quantity,
-      unit_price: it.unit_price,
-      discount_amount: Number(it.discount_amount||0),
-      amount: it.amount,
-      isv_rate: Number(it.isv_rate || 0) as 0 | 15 | 18,
-      tax_treatment: it.tax_treatment,
-    })),
-    subtotal: invoice.subtotal,
-    tax_amount: invoice.tax_amount,
-    total: invoice.total,
-    total_lps: invoice.total_lps,
-    importe_exento: invoice.importe_exento || 0,
-    importe_exonerado: invoice.importe_exonerado || 0,
-    isv_15_amount: isv15,
-    isv_18_amount: invoice.isv_18_amount || 0,
-    gravado_15: gravado15,
-    gravado_18: invoice.isv_18_amount > 0 ? invoice.isv_18_amount / 0.18 : 0,
-    es_exonerado: invoice.es_exonerado || false,
-    orden_compra_exenta: invoice.orden_compra_exenta,
-    no_constancia_exonerado: invoice.no_constancia_exonerado,
-    no_registro_sag: invoice.no_registro_sag,
-    parent_invoice_number: invoice.parent_invoice?.invoice_number ?? null,
-    motivo: invoice.motivo ?? null,
-    cai: invoice.cai,
-    rango_desde: invoice.rango_desde,
-    rango_hasta: invoice.rango_hasta,
-    fecha_limite_emision: invoice.fecha_limite_emision,
-    lugar_emision: invoice.lugar_emision,
-    point_of_sale: invoice.point_of_sale,
-    company_legal_name: invoice.issuer_snapshot?.legal_name ?? companyDisplayName,
-    company_fiscal_address: invoice.issuer_snapshot?.fiscal_address ?? null,
-    company_trade_name: invoice.issuer_snapshot ? invoice.issuer_snapshot.trade_name : companySetting?.trade_name || null,
-    company_rtn: invoice.issuer_snapshot ? invoice.issuer_snapshot.rtn : companySetting?.rtn || null,
-    company_address: invoice.issuer_snapshot ? invoice.issuer_snapshot.address : companySetting?.address || null,
-    company_phone: invoice.issuer_snapshot ? invoice.issuer_snapshot.phone : companySetting?.phone || null,
-    company_email: invoice.issuer_snapshot ? invoice.issuer_snapshot.email : companySetting?.email || null,
-    company_invoice_footer: invoice.issuer_snapshot ? invoice.issuer_snapshot.invoice_footer_note : companySetting?.invoice_footer_note || null,
-  }
+  const pdfData = buildInvoicePdfData(invoice, items, companySetting)
 
   return (
     <div className="space-y-6">

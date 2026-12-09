@@ -1,4 +1,4 @@
-import { FiscalDocumentLayout, type FiscalLayoutData } from './FiscalDocumentLayout'
+import { FiscalDocumentLayout, FiscalDocumentPages, type FiscalLayoutData } from './FiscalDocumentLayout'
 import { formatMoney } from '@/src/lib/format'
 export type InvoicePdfItem = {
   discount_amount?: number
@@ -82,7 +82,7 @@ export type InvoicePdfData = {
 }
 
 
-export function InvoicePdf({data,logo}:{data:InvoicePdfData;logo?:string|null}) {
+export function InvoicePdf({data,logo,pagesOnly=false}:{data:InvoicePdfData;logo?:string|null;pagesOnly?:boolean}) {
  const fiscal=data.invoice_type!=='Proforma',converted=fiscal&&data.currency==='USD'&&data.total_lps!=null
  const discounts=Number(data.discount_amount||0),reference=data.parent_fiscal_snapshot
  const layout:FiscalLayoutData={
@@ -107,5 +107,5 @@ export function InvoicePdf({data,logo}:{data:InvoicePdfData;logo?:string|null}) 
   fiscal:fiscal?{cai:data.cai,from:data.rango_desde,to:data.rango_hasta,deadline:data.fecha_limite_emision,office:data.point_of_sale,location:data.lugar_emision}:null,
   invoice_legend:data.invoice_type==='Factura',footer_note:data.company_invoice_footer,
  }
- return FiscalDocumentLayout({data:layout,logo})
+ return pagesOnly ? FiscalDocumentPages({data:layout,logo}) : FiscalDocumentLayout({data:layout,logo})
 }

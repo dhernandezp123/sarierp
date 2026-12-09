@@ -5,7 +5,8 @@ import { pdf, type DocumentProps } from '@react-pdf/renderer'
 import { toast } from 'sonner'
 
 type PdfDownloadButtonProps = Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'onClick'> & {
-  document: ReactElement<DocumentProps>
+  /** A ready document, or a loader that fetches its data on click (errors surface as a toast). */
+  document: ReactElement<DocumentProps> | (() => Promise<ReactElement<DocumentProps>>)
   fileName: string
   children: ReactNode | ((state: { loading: boolean }) => ReactNode)
 }
@@ -36,7 +37,9 @@ export function PdfDownloadButton({ document: pdfDocument, fileName, children, d
     setLoading(true)
     try {
       // Keep document and filename from the same click, even if the user keeps editing.
-      const blob = await pdf(pdfDocument).toBlob()
+      const element = typeof pdfDocument === 'function' ? await pdfDocument() : pdfDocument
+      if (!mounted.current) return
+      const blob = await pdf(element).toBlob()
       if (!mounted.current) return
       const url = URL.createObjectURL(blob)
       const timer = window.setTimeout(() => {

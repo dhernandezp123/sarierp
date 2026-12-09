@@ -35,6 +35,7 @@ import {
 import { loadCurrentCompanySettings } from '@/src/lib/company-settings'
 import { useTenant } from '@/src/components/tenant/TenantProvider'
 import { CreateContextTaskDialog } from '@/src/components/tasks/CreateContextTaskDialog'
+import { InvoiceBatchExport } from '@/src/components/invoicing/InvoiceBatchExport'
 
 type EcCompanySettings = {
   legal_name: string | null
@@ -375,6 +376,7 @@ ${summaryCards || '<p>Sin movimientos para este período.</p>'}
               Estado de cuenta
             </button>
           )}
+          {profile?.tenant_id && ['Admin', 'Finanzas', 'Contabilidad'].includes(profile.rol || '') && <InvoiceBatchExport key={context} tenantId={profile.tenant_id} invoices={invoices} />}
           {['Admin', 'Finanzas'].includes(profile?.rol || '') && (
             <button type="button" onClick={() => setShowCierre(true)} className={financeActionClass}>
               <BarChart2 className="h-4 w-4" />
