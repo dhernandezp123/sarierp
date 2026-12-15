@@ -37,6 +37,7 @@ const files = [
   'accounting_controlled_email_tests.sql',
   'finance_reporting_and_banks.sql',
   'agent_quote_internal_notes.sql',
+  'insurance_certificates.sql',
   'fcl_initial_agent_selection.sql',
   'fcl_dthc_catalog.sql', 'agent_quote_container_rates_authorization.sql', 'atomic_agent_quote_save.sql',
   'air_consolidated_agent_selection.sql',

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FileText, Printer } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -21,13 +21,20 @@ import {
   isInsurancePricingItem,
   partitionInsuranceCoverage,
 } from '@/src/lib/insurance-coverage'
-import { fieldLabelClass } from '@/src/lib/ui-classes'
+import { fieldClassSm, fieldLabelClass } from '@/src/lib/ui-classes'
+import { FormField } from '@/src/components/ui/form-field'
+import { activeInsuranceItems, type CertificatePricingItem } from '@/src/lib/insurance-certificates'
+import { MultiInsuranceCalculationDialog } from './MultiInsuranceCalculationDialog'
 
 type InsuranceCalculationDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  quotation: any
-  pricingItems: any[]
+  quotation: {
+    id?: string; quotation_number?: string; commercial_value?: number | string | null
+    fob_value?: number | string | null; insurance_cost_rate_percent?: number | string | null
+    clientes?: { nombre?: string; seguro_porcentaje?: number | string | null } | null
+  }
+  pricingItems: CertificatePricingItem[]
   insuranceCostRatePercent?: number
   insuranceExclusionPatterns?: string[]
   insuranceInclusionPatterns?: string[]
@@ -45,6 +52,17 @@ const formatAmount = (value: number) =>
   })
 
 export function InsuranceCalculationDialog({
+  ...props
+}: InsuranceCalculationDialogProps) {
+  const items = activeInsuranceItems(props.pricingItems)
+  if (items.length > 1 || items.some(item => item.insurance_certificate)) {
+    return <MultiInsuranceCalculationDialog key={`${props.quotation?.id}-${props.open}`} open={props.open}
+      onOpenChange={props.onOpenChange} items={items} quotationNumber={props.quotation?.quotation_number || ''} />
+  }
+  return <SingleInsuranceCalculationDialog key={`${props.quotation?.id}-${props.open}`} {...props} />
+}
+
+function SingleInsuranceCalculationDialog({
   open,
   onOpenChange,
   quotation,
@@ -84,18 +102,11 @@ export function InsuranceCalculationDialog({
     quotation?.commercial_value || quotation?.fob_value
   )
 
-  const [invoiceValue, setInvoiceValue] = useState('')
-  const [freightValue, setFreightValue] = useState('')
+  const [invoiceValue, setInvoiceValue] = useState(String(defaultInvoiceValue || ''))
+  const [freightValue, setFreightValue] = useState(String(commercialServiceSale || ''))
   const [includeAdditionalExpenses, setIncludeAdditionalExpenses] = useState(true)
   const [includeOperationalExpenses, setIncludeOperationalExpenses] = useState(false)
-
-  useEffect(() => {
-    if (!open) return
-    setInvoiceValue(String(defaultInvoiceValue || ''))
-    setFreightValue(String(commercialServiceSale || ''))
-    setIncludeAdditionalExpenses(true)
-    setIncludeOperationalExpenses(false)
-  }, [open, defaultInvoiceValue, commercialServiceSale])
+  const [declarationBasis, setDeclarationBasis] = useState<'' | 'cost' | 'sale'>('')
 
   const invoice = toAmount(invoiceValue)
   const freight = toAmount(freightValue)
@@ -148,6 +159,10 @@ export function InsuranceCalculationDialog({
     Math.abs(costDifference) >= 0.01 || Math.abs(saleDifference) >= 0.01
 
   const printCalculation = () => {
+    if (!declarationBasis) {
+      toast.error('Confirma si la aseguradora requiere servicios a costo o a venta antes de imprimir.')
+      return
+    }
     if (invoice <= 0) {
       toast.error('Ingresa el valor de factura antes de imprimir.')
       return
@@ -262,6 +277,7 @@ export function InsuranceCalculationDialog({
 
           <section class="insurer-section">
             <h2 class="section-title">4. Datos para completar el formato de la aseguradora</h2>
+            <p id="declaration-basis"></p>
             <table>
             <thead><tr><th>Concepto</th><th>Aplicación</th><th>Valor USD</th></tr></thead>
             <tbody>
@@ -464,14 +480,16 @@ export function InsuranceCalculationDialog({
     )
 
     setText('invoice', money(invoice))
-    setText('freight', money(freight))
+    const declaration = declarationBasis === 'cost' ? costDeclaration : saleDeclaration
+    setText('declaration-basis', `Servicios declarados a ${declarationBasis === 'cost' ? 'costo' : 'venta'}.`)
+    setText('freight', money(declarationBasis === 'cost' ? commercialServiceCost : freight))
     setText('taxes', money(0))
-    setText('subtotal', money(subtotal))
+    setText('subtotal', money(declaration.subtotal))
     setText('additional-status', includeAdditionalExpenses ? 'Sí' : 'No')
-    setText('additional', money(additionalExpenses))
+    setText('additional', money(declaration.additionalExpenses))
     setText('operational-status', includeOperationalExpenses ? 'Sí' : 'No')
-    setText('operational', money(operationalExpenses))
-    setText('insured', money(insuredValue))
+    setText('operational', money(declaration.operationalExpenses))
+    setText('insured', money(declaration.insuredValue))
     printWindow.focus()
     window.setTimeout(() => printWindow.print(), 250)
   }
@@ -488,6 +506,14 @@ export function InsuranceCalculationDialog({
             Base separada del cálculo comercial para completar el formato de valor asegurado.
           </DialogDescription>
         </DialogHeader>
+
+        <FormField label="Base para declarar a la aseguradora" hint="Esta selección solo afecta la declaración impresa; no modifica los precios guardados.">
+          <select className={fieldClassSm} value={declarationBasis} onChange={event => setDeclarationBasis(event.target.value as typeof declarationBasis)}>
+            <option value="">Selecciona el criterio que solicita la aseguradora</option>
+            <option value="cost">Factura + servicios a costo</option>
+            <option value="sale">Factura + servicios a venta</option>
+          </select>
+        </FormField>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">

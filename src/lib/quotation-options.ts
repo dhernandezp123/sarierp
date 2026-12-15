@@ -22,6 +22,7 @@ export type QuotationOptionItem = {
   total_amount: number | string | null
   rate_code: string | null
   insurance_coverage_override?: boolean | null
+  insurance_certificate?: unknown
   sort_order: number
   created_at: string
 }

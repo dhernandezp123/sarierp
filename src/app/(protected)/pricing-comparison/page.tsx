@@ -72,6 +72,8 @@ import {
 } from '@/src/components/pricing/FclAgentComparisonTable'
 import { QuotationOptionsPanel } from '@/src/components/pricing/QuotationOptionsPanel'
 import { InsuranceCalculationDetails } from '@/src/components/pricing/InsuranceCalculationDetails'
+import { InsuranceCertificatesDialog } from '@/src/components/pricing/InsuranceCertificatesDialog'
+import { activeInsuranceItems, certificateNotes, readInsuranceCertificate } from '@/src/lib/insurance-certificates'
 import { AgentContainerRateBreakdown } from '@/src/components/pricing/AgentContainerRateBreakdown'
 import { AgentQuoteNotes } from '@/src/components/pricing/AgentQuoteNotes'
 import { AgentRateRequest } from '@/src/components/pricing/AgentRateRequest'
@@ -366,6 +368,7 @@ function PricingComparisonContent() {
   const [fclTableChargeOverrides, setFclTableChargeOverrides] =
     useState<FclTableChargeOverrides>({})
   const [pricingItems, setPricingItems] = useState<any[]>([])
+  const [insuranceCertificatesOpen, setInsuranceCertificatesOpen] = useState(false)
   const [commercialOptions, setCommercialOptions] =
     useState<QuotationCommercialOption[]>([])
   const [savingCommercialOption, setSavingCommercialOption] = useState(false)
@@ -670,6 +673,7 @@ function PricingComparisonContent() {
       .from('pricing_items')
       .select('*')
       .eq('quotation_id', quotationId)
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -793,6 +797,8 @@ function PricingComparisonContent() {
   }
 
   const handleSelectQuote = async (quote: any) => {
+    setInsuranceCertificatesOpen(false)
+    setInsuranceCoverageDialogOpen(false)
     selectedQuoteIdRef.current = quote.id
     setSelectedQuote(quote)
     setInsuranceTaxable(quote.service_product !== 'miami_lcl' && quote.service_product !== 'miami_air')
@@ -2185,6 +2191,10 @@ function PricingComparisonContent() {
 
   const startEditingPricingItem = (item: any) => {
     if (!ensureQuoteIsEditable()) return
+    if (item.insurance_certificate) {
+      setInsuranceCertificatesOpen(true)
+      return
+    }
 
     setEditingPricingItemId(item.id)
 
@@ -3661,6 +3671,12 @@ const profitabilityColor =
   const exceptionalInsuranceCandidates = generalInsuranceCoverage.excluded
 
   const openCargoInsuranceCoverageDialog = () => {
+    if (!ensureQuoteIsEditable()) return
+    const insuranceItems = activeInsuranceItems(pricingItems)
+    if (insuranceItems.length > 1 || insuranceItems.some(item => item.insurance_certificate)) {
+      setInsuranceCertificatesOpen(true)
+      return
+    }
     const candidateIds = new Set(
       exceptionalInsuranceCandidates.map(({ item }) => item.id)
     )
@@ -3695,6 +3711,12 @@ const profitabilityColor =
     if (!ensureQuoteIsEditable()) return
 
     const fob = Number(selectedQuote.commercial_value || 0)
+    const insuranceItems = activeInsuranceItems(pricingItems)
+    if (insuranceItems.length > 1 || insuranceItems.some(item => item.insurance_certificate)) {
+      setInsuranceCoverageDialogOpen(false)
+      setInsuranceCertificatesOpen(true)
+      return
+    }
     if (fob <= 0) {
       toast.error('Ingresa un valor FOB mayor a cero para calcular el seguro')
       return
@@ -5942,6 +5964,9 @@ const profitabilityColor =
                         >
                           Aplicar seguro de carga
                         </button>
+                        <button type="button" className={secondaryButtonClass} disabled={isPricingActionDisabled} onClick={() => {
+                          if (ensureQuoteIsEditable()) setInsuranceCertificatesOpen(true)
+                        }}>Gestionar certificados</button>
                       </div>
                     )}
 
@@ -6128,7 +6153,8 @@ const profitabilityColor =
                                       <span className="font-medium text-slate-900 dark:text-white">
                                         {item.description}
                                       </span>
-                                      <InsuranceCalculationDetails notes={item.notes} />
+                                      <InsuranceCalculationDetails notes={readInsuranceCertificate(item.insurance_certificate)
+                                        ? certificateNotes(readInsuranceCertificate(item.insurance_certificate)!) : item.notes} />
                                     </div>
                                   ) : (
                                     item.description
@@ -7222,6 +7248,29 @@ const profitabilityColor =
           )}
         </DialogContent>
       </Dialog>
+
+      {selectedQuote && insuranceCertificatesOpen && <InsuranceCertificatesDialog
+        key={selectedQuote.id}
+        open={insuranceCertificatesOpen}
+        onOpenChange={setInsuranceCertificatesOpen}
+        quotationId={selectedQuote.id}
+        invoiceTotal={Number(selectedQuote.commercial_value || selectedQuote.fob_value || 0)}
+        costRate={Number(selectedQuote.insurance_cost_rate_percent || insuranceCostRatePercent)}
+        saleRate={Number(selectedQuote.clientes?.seguro_porcentaje || 0)}
+        taxRate={defaultTaxRate}
+        defaultTaxable={insuranceTaxable}
+        pricingItems={pricingItems}
+        coveredItemIds={partitionInsuranceCoverage(pricingItems, insuranceExclusionPatterns, insuranceInclusionPatterns).included.map(item => item.id)}
+        freightCost={partitionInsuranceCoverage(pricingItems, insuranceExclusionPatterns, insuranceInclusionPatterns).included.reduce((sum, item) => sum + Number(item.cost_amount || 0) * Number(item.quantity || 1), 0)}
+        freightSale={partitionInsuranceCoverage(pricingItems, insuranceExclusionPatterns, insuranceInclusionPatterns).included.reduce((sum, item) => sum + Number(item.sale_amount || 0) * Number(item.quantity || 1), 0)}
+        onSaved={async () => {
+          const quoteId = selectedQuote.id
+          await fetchPricingItems(quoteId)
+          const { data, error } = await supabase.from('quotations').select('*').eq('id', quoteId).single()
+          if (error) throw new Error(error.message)
+          if (data) patchOpenQuote(quoteId, data)
+        }}
+      />}
 
       <Dialog
         open={insuranceCoverageDialogOpen}

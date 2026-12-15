@@ -44,6 +44,7 @@ async function pricing({ quotes = [quote('lcl', 'miami_lcl'), quote('air', 'miam
     '@/src/lib/quotation-products': { ...products, fetchActiveServiceProducts: async () => products.serviceProducts },
     '@/src/lib/pricing-catalogs': { ...catalogs, fetchActiveClientRateCatalog: async () => [] },
     '@/src/components/ui/CotizacionCombobox': { CotizacionCombobox: 'CotizacionCombobox' },
+    '@/src/components/pricing/InsuranceCertificatesDialog': { InsuranceCertificatesDialog: 'InsuranceCertificatesDialog' },
     sonner: { toast: { error: message => errors.push(message), success() {} } },
   }, { unwrap: root => root.props.children.type })
   await page.ready()
@@ -89,5 +90,21 @@ test('Pricing conserva el impuesto explícito de seguros existentes al cargar, s
     await f.select('air'); assert.equal(f.checkbox().props.checked, true)
     await f.select('lcl'); assert.equal(f.checkbox().props.checked, false)
     assert.deepEqual(f.writes, [])
+  } finally { f.page.cleanup() }
+})
+
+test('two historical insurance lines open certificate management without overwriting the first line', async () => {
+  const f = await pricing({ saved: { lcl: [
+    { ...freight, id: 'certificate-1', item_type: 'Seguro', sale_amount: 452.85 },
+    { ...freight, id: 'certificate-2', item_type: 'Seguro', sale_amount: 718.46 },
+  ] } })
+  try {
+    await f.select('lcl')
+    f.page.button('Aplicar seguro de carga').props.onClick(); f.page.render()
+    assert.equal(f.page.find(node => node.type === 'InsuranceCertificatesDialog').props.open, true)
+    assert.deepEqual(f.writes, [])
+    await f.select('air')
+    assert.equal(f.page.find(node => node.type === 'InsuranceCertificatesDialog'), undefined)
+    assert.deepEqual(f.errors, [])
   } finally { f.page.cleanup() }
 })

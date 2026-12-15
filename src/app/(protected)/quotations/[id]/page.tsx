@@ -561,6 +561,7 @@ function QuotationDetail() {
       .from('pricing_items')
       .select('*')
       .eq('quotation_id', id)
+      .is('deleted_at', null)
       .order('created_at', { ascending: true })
 
     const { data: commercialOptionsData, error: commercialOptionsError } =
@@ -1222,6 +1223,7 @@ function QuotationDetail() {
         return {
           ...copy,
           quotation_id: newQuote!.id,
+          source_option_item_id: null,
         }
       })
 
